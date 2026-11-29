@@ -40,12 +40,13 @@ export default function Footer() {
 
   return (
     <footer className="bg-ink text-cream/85">
-      <div className="container-wide pt-24 pb-10" data-nosnippet="">
+      {/* Only the homepage H1 is eligible for snippets; keep other footer text excluded. */}
+      <div className="container-wide pt-24 pb-10" data-nosnippet={isHome ? undefined : ''}>
         {/* Wordmark row */}
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-10 pb-14 border-b border-cream/15">
           <div>
             <p className="font-body text-[13px] font-semibold tracking-[0.16em] uppercase text-bronze-light mb-4">
-              {companyDisplayName}
+              <span data-nosnippet="">{companyDisplayName}</span>
             </p>
             <Headline className={`${headlineFont} text-[24px] md:text-[30px] font-normal leading-[1.15] tracking-normal text-cream`}>
               {headline}
@@ -55,13 +56,13 @@ export default function Footer() {
             href={localizedPath(locale, '/contact')}
             className="group inline-flex items-center gap-3 self-start md:self-end bg-cream text-ink px-8 h-12 text-[12px] font-body font-semibold tracking-[0.16em] uppercase hover:bg-bronze-light transition-colors"
           >
-            {t('startInquiry')}
-            <span className="transition-transform duration-500 group-hover:translate-x-1 rtl:-scale-x-100">→</span>
+            <span data-nosnippet="">{t('startInquiry')}</span>
+            <span data-nosnippet="" className="transition-transform duration-500 group-hover:translate-x-1 rtl:-scale-x-100">→</span>
           </Link>
         </div>
 
         {/* Info grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8 pt-14">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8 pt-14" data-nosnippet="">
           {/* Since — first column */}
           <div className="md:text-start">
             <p className="text-[13px] font-body font-semibold tracking-[0.16em] uppercase text-bronze-light mb-5">
@@ -154,7 +155,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom rule */}
-        <div className="border-t border-cream/15 mt-16 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div className="border-t border-cream/15 mt-16 pt-8 flex flex-col md:flex-row justify-between items-center gap-4" data-nosnippet="">
           <div className="flex flex-col md:flex-row items-center gap-x-8 gap-y-3 text-[13px] font-body font-normal text-cream/70">
             <p>{t('copyright', { year })}</p>
             <div className="flex items-center gap-6">
