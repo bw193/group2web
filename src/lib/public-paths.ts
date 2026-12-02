@@ -1,4 +1,4 @@
-import { locales, type Locale } from '@/i18n/config';
+import { locales, type Locale } from '../i18n/config.ts';
 
 export const HEBREW_PUBLIC_PATHS = {
   home: '/israel-home',

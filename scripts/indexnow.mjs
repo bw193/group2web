@@ -1,6 +1,9 @@
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { locales } from '../src/i18n/config.ts';
+import { isIndexableLocalePath } from '../src/lib/indexing.ts';
+import { genericPathAfterLocale, localizedPath } from '../src/lib/public-paths.ts';
 
 export const SITE = 'https://chengtaimirror.com';
 export const KEY = 'e022cad706181d99f3442022430dd047';
@@ -17,11 +20,20 @@ function decodeXml(value) {
   });
 }
 
-export function publicUrl(value) {
+function parseSiteUrl(value) {
   const url = new URL(value, SITE);
-  if (url.origin !== SITE || url.username || url.password || url.search || url.hash
-    || !/^\/(en|es|pt|fr|it|de)(\/|$)/.test(url.pathname)
-      && url.pathname !== '/he/israel-home') {
+  const [, locale] = url.pathname.split('/');
+  if (url.href !== `${SITE}${url.pathname}` || !locales.includes(locale)) {
+    throw new Error(`Not an indexable canonical Chengtai URL: ${value}`);
+  }
+  return { url, locale };
+}
+
+export function publicUrl(value) {
+  const { url, locale } = parseSiteUrl(value);
+  const path = genericPathAfterLocale(locale, url.pathname.slice(locale.length + 1));
+  if (!isIndexableLocalePath(locale, path) || path === '/contact/thank-you' || url.pathname.endsWith('/')
+    || localizedPath(locale, path) !== url.pathname) {
     throw new Error(`Not an indexable canonical Chengtai URL: ${value}`);
   }
   return url.href;
@@ -64,7 +76,10 @@ export async function verifyKey(fetchImpl = fetch) {
 }
 
 export async function submitUrls(values, fetchImpl = fetch) {
-  const urls = [...new Set(values.map(publicUrl))];
+  return postUrls([...new Set(values.map(publicUrl))], fetchImpl);
+}
+
+async function postUrls(urls, fetchImpl) {
   const results = [];
   for (let offset = 0; offset < urls.length; offset += 10_000) {
     const batch = urls.slice(offset, offset + 10_000);
@@ -88,11 +103,15 @@ async function readState(path) {
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
   if (state.version !== 1 || state.host !== new URL(SITE).host || !state.urls
     || typeof state.urls !== 'object' || Array.isArray(state.urls)) throw new Error('Invalid IndexNow state.');
-  for (const [url, lastmod] of Object.entries(state.urls)) {
-    publicUrl(url);
+  const urls = {};
+  for (const [value, lastmod] of Object.entries(state.urls)) {
+    // A URL from an older sitemap may now redirect or be noindex. It still
+    // needs a removal notification, and it must still belong to this site.
+    const { url } = parseSiteUrl(value);
     if (typeof lastmod !== 'string') throw new Error('Invalid IndexNow state timestamp.');
+    urls[url.href] = lastmod;
   }
-  return state.urls;
+  return urls;
 }
 
 export async function run({ statePath = STATE_PATH, dryRun = false, urls = [], allowRemovals = false, fetchImpl = fetch } = {}) {
@@ -100,7 +119,7 @@ export async function run({ statePath = STATE_PATH, dryRun = false, urls = [], a
     const canonical = [...new Set(urls.map(publicUrl))];
     if (dryRun) { console.log(JSON.stringify(canonical, null, 2)); return { submitted: 0, changed: canonical.length }; }
     await verifyKey(fetchImpl);
-    await submitUrls(canonical, fetchImpl);
+    await postUrls(canonical, fetchImpl);
     return { submitted: canonical.length, changed: canonical.length };
   }
 
@@ -124,7 +143,7 @@ export async function run({ statePath = STATE_PATH, dryRun = false, urls = [], a
   if (dryRun) { console.log(JSON.stringify(changed, null, 2)); return { submitted: 0, changed: changed.length }; }
 
   await verifyKey(fetchImpl);
-  await submitUrls(changed, fetchImpl);
+  await postUrls(changed, fetchImpl);
   await mkdir(dirname(statePath), { recursive: true });
   const temporary = `${statePath}.tmp`;
   await writeFile(temporary, `${JSON.stringify({ version: 1, host: new URL(SITE).host, checkedAt: new Date().toISOString(), urls: current }, null, 2)}\n`);

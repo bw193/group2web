@@ -4,6 +4,7 @@ import './insight-paths.test';
 import './insight-list.test';
 import './product-paths.test';
 import './indexing.test';
+import './indexnow.test.mjs';
 import './seo-snippets.test';
 import './product-slugs.test';
 import './product-specs.test';

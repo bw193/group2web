@@ -14,11 +14,25 @@ test('detects added, updated and deleted URLs without resubmitting unchanged pag
   assert.deepEqual(changedUrls(previous, { ...previous, [`${SITE}/en`]: '2026-10-12' }), [`${SITE}/en`]);
 });
 
-test('rejects foreign hosts, preview hosts and noindex Hebrew detail pages', () => {
-  for (const value of ['https://example.com/en', 'https://group2web-one.vercel.app/en', '/he/israel-products', '/cms', '/api/products', '/en?search=mirror']) {
+test('accepts canonical Hebrew sitemap entries alongside the other locales', () => {
+  const paths = [
+    '/en', '/he/israel-home', '/he/israel-about', '/he/israel-products',
+    '/he/israel-products/israel-led-mirrors/israel-round-mirror',
+    '/he/israel-insight/israel-sourcing/israel-guide', '/he/videos', '/he/videos/mirror-guide',
+  ];
+  const inventory = parseSitemap(xml(...paths.map((path) => [path, '2026-11-23'])));
+  assert.deepEqual(Object.keys(inventory), paths.map((path) => SITE + path));
+});
+
+test('rejects foreign hosts, unsupported locales, aliases and noindex utility pages', () => {
+  for (const value of [
+    'https://example.com/en', 'https://group2web-one.vercel.app/en', 'https://user@chengtaimirror.com/en',
+    '/unknown/about', '/cms', '/api/products', '/en?search=mirror', '/en#top',
+    '/he', '/he/about', '/he/products', '/he/israel-insight/sourcing', '/he/videos?search=mirror',
+    '/he/israel-contact/israel-thank-you', '/en/contact/thank-you',
+  ]) {
     assert.throws(() => publicUrl(value));
   }
-  assert.equal(publicUrl('/he/israel-home'), `${SITE}/he/israel-home`);
 });
 
 test('rejects empty, malformed and truncated sitemaps instead of deleting inventory', () => {
@@ -85,6 +99,42 @@ test('a wrong key and a drastic inventory drop cannot advance the state', async 
     assert.ok(basename(directory).startsWith('indexnow-test-'));
     await rm(directory, { recursive: true });
   }
+});
+
+test('restores an older sitemap, submits newly indexable Hebrew URLs once and persists the change', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'indexnow-test-'));
+  const statePath = join(directory, 'state.json');
+  t.after(async () => {
+    assert.equal(dirname(resolve(directory)), resolve(tmpdir()));
+    assert.ok(basename(directory).startsWith('indexnow-test-'));
+    await rm(directory, { recursive: true });
+  });
+  const previous = { [SITE + '/en']: '2026-11-22', [SITE + '/he/israel-home']: '2026-11-22' };
+  const added = ['/he/israel-about', '/he/videos/new-mirror'];
+  const sitemap = xml(['/en', '2026-11-22'], ['/he/israel-home', '2026-11-22'],
+    ...added.map((path) => [path, '2026-11-23']));
+  const batches = [];
+  const fetchImpl = async (url, options) => {
+    if (url === SITE + '/sitemap.xml') return new Response(sitemap);
+    if (url === KEY_LOCATION) return new Response(KEY);
+    batches.push(JSON.parse(options.body).urlList);
+    return new Response(null, { status: 200 });
+  };
+  const save = (urls) => writeFile(statePath, JSON.stringify({ version: 1, host: new URL(SITE).host, urls }));
+  await save(previous);
+  assert.deepEqual(await run({ statePath, fetchImpl }), { changed: 2, submitted: 2 });
+  assert.deepEqual(await run({ statePath, fetchImpl }), { changed: 0, submitted: 0 });
+  assert.deepEqual(batches, [added.map((path) => SITE + path)]);
+
+  // Previously canonical addresses still need removal notifications after a route change.
+  const current = parseSitemap(sitemap);
+  await save({ ...current, [SITE + '/he/about']: '2026-10-01' });
+  assert.deepEqual(await run({ statePath, fetchImpl }), { changed: 1, submitted: 1 });
+  assert.deepEqual(batches[1], [SITE + '/he/about']);
+
+  await save({ ...current, 'https://example.com/he/about': '2026-10-01' });
+  await assert.rejects(run({ statePath, fetchImpl }), /canonical Chengtai URL/);
+  assert.equal(batches.length, 2);
 });
 
 test('a deliberate URL move is submitted once with --allow-removals, then checks resume', async () => {
