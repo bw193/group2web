@@ -298,6 +298,10 @@ export default function ArticleEditPage() {
               onChange={(html) => setForm({ ...form, body: html })}
               placeholder={t('ae.bodyPlaceholder')}
               minHeight={320}
+              // Photos in the article text, with the same alt-text caption the
+              // product descriptions use. Without this the editor drops any
+              // <figure> already in the body the next time the article is saved.
+              images={{ uploadSlug: form.slug || slugify(form.title) || 'article', usedElsewhere: [] }}
             />
           </div>
           <div className="mt-4 flex gap-6">
