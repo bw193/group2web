@@ -19,6 +19,7 @@ import './public-revalidation.test';
 import './video-recommendations.test';
 import './video-description.test';
 import './video-sitemap.test';
+import './image-sitemap.test';
 import './video-schema.test';
 import './about-video.test';
 import './video-duration.test';

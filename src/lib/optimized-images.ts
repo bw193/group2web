@@ -26,6 +26,11 @@ export function optimizedSrc(url: string): string {
   return variant(url, 768);
 }
 
+/** The largest pre-generated width: the copy listed for search engines. */
+export function optimizedLargestSrc(url: string): string {
+  return variant(url, OPTIMIZED_WIDTHS[OPTIMIZED_WIDTHS.length - 1]);
+}
+
 /** A `srcSet` spanning the pre-generated widths so the browser picks per device. */
 export function optimizedSrcSet(url: string): string {
   return OPTIMIZED_WIDTHS.map((w) => `${variant(url, w)} ${w}w`).join(', ');
