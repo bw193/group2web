@@ -13,9 +13,8 @@
 //
 // The script:
 //   1. Preserves existing localized product slugs, so old product URLs do not
-//      change when translations are refreshed. Hebrew is regenerated as
-//      israel-<english-slug> so it stays distinct from every other locale.
-//   2. Uses the English product slug for any newly inserted non-Hebrew locale row.
+//      change when translations are refreshed.
+//   2. Uses the English product slug for any newly inserted locale row.
 //   3. Deletes/reinserts content rows for this locale + product ids.
 //
 // Safe to re-run; uses a transaction per locale.

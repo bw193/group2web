@@ -8,42 +8,9 @@ import {
   productPathAfterLocale,
 } from '@/lib/public-paths';
 
-type RevalidationOptions = {
-  includeLegacyHebrewPath?: boolean;
-};
-
-function genericLocalizedPath(locale: string, pathAfterLocale: string): string {
-  if (!pathAfterLocale || pathAfterLocale === '/') return `/${locale}`;
-  return `/${locale}${pathAfterLocale.startsWith('/') ? pathAfterLocale : `/${pathAfterLocale}`}`;
-}
-
-/**
- * Resolve the public URLs that need invalidating for a localized route.
- *
- * Hebrew detail mutations also refresh the legacy generic URL because those
- * routes may hold a cached redirect or an old slug. Index and home mutations
- * should use the canonical URL only.
- */
-export function localizedRevalidationPaths(
-  locale: string,
-  pathAfterLocale: string,
-  options: RevalidationOptions = {},
-): string[] {
-  const canonical = localizedPath(locale, pathAfterLocale);
-  if (!options.includeLegacyHebrewPath || locale !== 'he') return [canonical];
-
-  const legacy = genericLocalizedPath(locale, pathAfterLocale);
-  return legacy === canonical ? [canonical] : [canonical, legacy];
-}
-
-export function revalidateLocalizedPublicPath(
-  locale: string,
-  pathAfterLocale: string,
-  options?: RevalidationOptions,
-): void {
-  for (const path of localizedRevalidationPaths(locale, pathAfterLocale, options)) {
-    revalidatePath(path);
-  }
+/** Invalidate one page: its address is the same path after the locale in every language. */
+export function revalidateLocalizedPublicPath(locale: string, pathAfterLocale: string): void {
+  revalidatePath(localizedPath(locale, pathAfterLocale));
 }
 
 export function revalidateLocalizedDetailPath(
@@ -51,9 +18,7 @@ export function revalidateLocalizedDetailPath(
   section: 'videos',
   slug: string,
 ): void {
-  revalidateLocalizedPublicPath(locale, `/${section}/${slug}`, {
-    includeLegacyHebrewPath: true,
-  });
+  revalidateLocalizedPublicPath(locale, `/${section}/${slug}`);
 }
 
 /**
@@ -67,9 +32,7 @@ export function revalidateInsightArticlePath(
   categoryKey: string,
   slug: string,
 ): void {
-  revalidateLocalizedPublicPath(locale, insightArticlePathAfterLocale(categoryKey, slug), {
-    includeLegacyHebrewPath: true,
-  });
+  revalidateLocalizedPublicPath(locale, insightArticlePathAfterLocale(categoryKey, slug));
 }
 
 /**
@@ -82,18 +45,15 @@ export function revalidateProductPath(
   categorySlug: string | null,
   slug: string,
 ): void {
-  const options = { includeLegacyHebrewPath: true };
-  revalidateLocalizedPublicPath(locale, productPathAfterLocale(categorySlug, slug), options);
-  if (categorySlug) revalidateLocalizedPublicPath(locale, productPathAfterLocale(null, slug), options);
+  revalidateLocalizedPublicPath(locale, productPathAfterLocale(categorySlug, slug));
+  if (categorySlug) revalidateLocalizedPublicPath(locale, productPathAfterLocale(null, slug));
 }
 
 /** Every locale's landing page of each category given — both sides of a move. */
 export function revalidateProductCategoryPaths(...categorySlugs: Array<string | null>): void {
   for (const slug of new Set(categorySlugs.filter((s): s is string => Boolean(s)))) {
     for (const locale of locales) {
-      revalidateLocalizedPublicPath(locale, productCategoryPathAfterLocale(slug), {
-        includeLegacyHebrewPath: true,
-      });
+      revalidateLocalizedPublicPath(locale, productCategoryPathAfterLocale(slug));
     }
   }
 }
@@ -105,17 +65,14 @@ export function revalidateProductCategoryPaths(...categorySlugs: Array<string | 
 export function revalidateInsightCategoryPaths(...categoryKeys: string[]): void {
   for (const key of new Set(categoryKeys.filter(Boolean))) {
     for (const locale of locales) {
-      revalidateLocalizedPublicPath(locale, insightCategoryPathAfterLocale(key), {
-        includeLegacyHebrewPath: true,
-      });
+      revalidateLocalizedPublicPath(locale, insightCategoryPathAfterLocale(key));
     }
   }
 }
 
 /**
  * Invalidate a whole dynamic detail route across locales, for content that is
- * embedded in every page of that route rather than owned by one slug. Goes
- * through `localizedPath` so the Hebrew mirror segment is covered too.
+ * embedded in every page of that route rather than owned by one slug.
  */
 export function revalidateLocalizedDetailRoute(
   section: 'products' | 'insight' | 'videos',

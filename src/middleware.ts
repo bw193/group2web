@@ -1,6 +1,7 @@
 import createMiddleware from 'next-intl/middleware';
 import { NextRequest, NextResponse } from 'next/server';
 import { locales, defaultLocale } from '@/i18n/config';
+import { currentHebrewPath } from '@/lib/public-paths';
 
 const intlMiddleware = createMiddleware({
   locales,
@@ -54,6 +55,17 @@ export default function middleware(request: NextRequest) {
   if (!hasLocalePrefix) {
     const url = request.nextUrl.clone();
     url.pathname = `/${defaultLocale}${pathname}`;
+    return NextResponse.redirect(url, 308);
+  }
+
+  // Hebrew pages had israel- addresses until Dec 2026 (/he/israel-home,
+  // /he/israel-products/israel-<category>/israel-<slug>, …). They now use the
+  // same addresses as every other language; send each old one to its page in
+  // one permanent hop.
+  const hebrewPath = currentHebrewPath(pathname);
+  if (hebrewPath) {
+    const url = request.nextUrl.clone();
+    url.pathname = hebrewPath;
     return NextResponse.redirect(url, 308);
   }
 

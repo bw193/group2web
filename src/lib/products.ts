@@ -6,7 +6,6 @@ import {
   type DescriptionImageProblem,
   type UsedDescription,
 } from './description-images';
-import { slugForLocaleFromEnglish } from './localized-slugs';
 import { slugify } from './utils';
 
 export const PRODUCT_SLUG_SOURCE_LOCALE = 'en';
@@ -68,14 +67,17 @@ export async function findTranslationImageProblems(
   return null;
 }
 
+/**
+ * The slug a product translation is saved with. English sets it. Every other
+ * language, Hebrew included, keeps the slug it already has, so its URL never
+ * changes under it, and a new translation starts from the English slug.
+ */
 export function resolveProductTranslationSlug(args: {
   locale: string;
   englishSlug: string;
   existingSlug?: string | null;
 }): string {
   if (args.locale === PRODUCT_SLUG_SOURCE_LOCALE) return args.englishSlug;
-  const generatedSlug = slugForLocaleFromEnglish(args.locale, args.englishSlug);
-  if (generatedSlug !== args.englishSlug) return generatedSlug;
   return args.existingSlug || args.englishSlug;
 }
 

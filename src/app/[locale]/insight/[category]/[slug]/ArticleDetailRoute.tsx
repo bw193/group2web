@@ -29,7 +29,6 @@ import {
 import {
   insightArticlePathAfterLocale,
   insightCategoryPathAfterLocale,
-  insightCategorySegment,
 } from '@/lib/public-paths';
 import { getUploadUrl } from '@/lib/utils';
 import { withResponsiveDescriptionImages } from '@/lib/description-images';
@@ -40,10 +39,7 @@ export type ArticlePageProps = {
   params: Promise<{ locale: string; category: string; slug: string }>;
 };
 
-export async function renderArticlePage(
-  { params }: ArticlePageProps,
-  options: { redirectHebrewSegment?: boolean } = {},
-) {
+export async function renderArticlePage({ params }: ArticlePageProps) {
   const { locale, category: categorySegment, slug } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('insight');
@@ -60,14 +56,10 @@ export async function renderArticlePage(
   const { article, trans: translation } = row;
   const siteName = localizedSiteName(locale);
   const articlePath = insightArticlePathAfterLocale(article.category, translation.slug);
-  // One article, one URL. A Hebrew request on the generic route, or a category
-  // segment that is not this article's own in this locale's form (a moved
-  // article, a stale link, a Hebrew segment missing its israel- prefix) goes
-  // to the canonical URL in a single permanent redirect.
-  if (
-    (options.redirectHebrewSegment && locale === 'he') ||
-    categorySegment !== insightCategorySegment(locale, article.category)
-  ) {
+  // One article, one URL. A category segment that is not this article's own
+  // (a moved article, a stale link) goes to the canonical URL in a single
+  // permanent redirect.
+  if (categorySegment !== article.category) {
     permanentRedirect(localizedPath(locale, articlePath));
   }
 

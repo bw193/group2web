@@ -34,7 +34,7 @@ function row(overrides: Partial<ProductSitemapRow>): ProductSitemapRow {
 test('product pages are the ones /sitemap.xml lists: active, per language, under their category', () => {
   const pages = indexableProductPages([
     row({}),
-    row({ locale: 'he', slug: 'israel-irregular-wavy-led-smart-bathroom-mirror-cabinet' }),
+    row({ locale: 'he' }),
     row({ productId: 8, slug: 'switched-off-mirror', isActive: false }),
     row({ productId: 9, locale: 'de', slug: 'spiegel-ohne-kategorie', categoryId: null, categoryIsActive: false }),
   ]);
@@ -42,7 +42,7 @@ test('product pages are the ones /sitemap.xml lists: active, per language, under
     pages.map((p) => [p.productId, p.locale, p.url]),
     [
       [7, 'en', 'https://chengtaimirror.com/en/products/mirror-cabinets/irregular-wavy-led-smart-bathroom-mirror-cabinet'],
-      [7, 'he', 'https://chengtaimirror.com/he/israel-products/israel-mirror-cabinets/israel-irregular-wavy-led-smart-bathroom-mirror-cabinet'],
+      [7, 'he', 'https://chengtaimirror.com/he/products/mirror-cabinets/irregular-wavy-led-smart-bathroom-mirror-cabinet'],
       [9, 'de', 'https://chengtaimirror.com/de/products/spiegel-ohne-kategorie'],
     ],
   );

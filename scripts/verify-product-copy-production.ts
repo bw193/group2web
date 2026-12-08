@@ -52,10 +52,7 @@ function parseArgs(argv: string[]): Options {
 }
 
 function localizedPath(locale: ProductCopyLocale, slug: string): string {
-  const segment = encodeURIComponent(slug);
-  return locale === 'he'
-    ? `/he/israel-products/${segment}`
-    : `/${locale}/products/${segment}`;
+  return `/${locale}/products/${encodeURIComponent(slug)}`;
 }
 
 function parseAttributes(tag: string): Map<string, string> {

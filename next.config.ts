@@ -20,17 +20,6 @@ const TYPO_SLUG_REDIRECTS: { from: string; to: string; category: string }[] = [
 // can't pattern-match dynamic segments cleanly).
 const UNPREFIXED_STATIC_ROUTES = ['/products', '/videos', '/about', '/contact', '/privacy', '/legal-notice'];
 
-const HEBREW_STATIC_ROUTE_REDIRECTS: { from: string; to: string }[] = [
-  { from: '/he', to: '/he/israel-home' },
-  { from: '/he/about', to: '/he/israel-about' },
-  { from: '/he/contact', to: '/he/israel-contact' },
-  { from: '/he/contact/thank-you', to: '/he/israel-contact/israel-thank-you' },
-  { from: '/he/products', to: '/he/israel-products' },
-  { from: '/he/insight', to: '/he/israel-insight' },
-  { from: '/he/privacy', to: '/he/israel-privacy' },
-  { from: '/he/legal-notice', to: '/he/israel-legal-notice' },
-];
-
 // PDFs such as installation instructions are stored in Supabase storage under
 // assets/documents/ and served from our own domain at /documents/<file name>,
 // so Google indexes them as part of chengtaimirror.com rather than
@@ -118,11 +107,6 @@ const nextConfig = {
       ...UNPREFIXED_STATIC_ROUTES.map((path) => ({
         source: path,
         destination: `/en${path}`,
-        permanent: true,
-      })),
-      ...HEBREW_STATIC_ROUTE_REDIRECTS.map(({ from, to }) => ({
-        source: from,
-        destination: to,
         permanent: true,
       })),
     ];

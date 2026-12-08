@@ -1,6 +1,5 @@
 import { and, eq, ne, type SQL } from 'drizzle-orm';
 import { articleSlugHistory, articleTranslations } from './db/schema';
-import { slugForLocaleFromEnglish } from './localized-slugs';
 import { slugify } from './utils';
 
 export const ARTICLE_SLUG_SOURCE_LOCALE = 'en';
@@ -12,11 +11,12 @@ export function articleSlugFromInput(input: {
   return slugify(input.slug?.trim() || input.title?.trim() || '');
 }
 
+/** Every language, Hebrew included, uses the English slug of the article. */
 export function resolveArticleTranslationSlug(args: {
   locale: string;
   englishSlug: string;
 }): string {
-  return slugForLocaleFromEnglish(args.locale, args.englishSlug);
+  return args.englishSlug;
 }
 
 export async function disambiguateSharedArticleSlug(

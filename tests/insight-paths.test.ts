@@ -3,16 +3,11 @@ import test from 'node:test';
 import { locales } from '../src/i18n/config';
 import { insightCategoryCopy } from '../src/lib/insight-category-copy';
 import {
-  canonicalPathAfterLocale,
-  categoryKeyFromSegment,
-  genericPathAfterLocale,
   insightArticlePathAfterLocale,
   insightCategoryPathAfterLocale,
-  insightCategorySegment,
   localizedPath,
   localizedPathFromPathname,
 } from '../src/lib/public-paths';
-import { localizedRevalidationPaths } from '../src/lib/public-revalidation';
 import { snippet } from '../src/lib/seo';
 
 test('an article sits under its category, and the category has a page of its own', () => {
@@ -25,59 +20,19 @@ test('an article sits under its category, and the category has a page of its own
   );
 });
 
-test('Hebrew prefixes the category segment and leaves the stored slug alone', () => {
+test('Hebrew articles sit at the same paths as every other language', () => {
+  assert.equal(localizedPath('he', insightCategoryPathAfterLocale('sourcing')), '/he/insight/sourcing');
   assert.equal(
-    localizedPath('he', insightCategoryPathAfterLocale('sourcing')),
-    '/he/israel-insight/israel-sourcing',
+    localizedPath('he', insightArticlePathAfterLocale('sourcing', 'ip-ratings')),
+    '/he/insight/sourcing/ip-ratings',
   );
-  assert.equal(
-    localizedPath('he', insightArticlePathAfterLocale('sourcing', 'israel-ip-ratings')),
-    '/he/israel-insight/israel-sourcing/israel-ip-ratings',
-  );
-  assert.equal(localizedPath('he', '/insight'), '/he/israel-insight');
-});
-
-test('Hebrew category paths round-trip through the generic form', () => {
-  for (const hebrew of [
-    '/israel-insight/israel-sourcing',
-    '/israel-insight/israel-sourcing/israel-ip-ratings',
-  ]) {
-    assert.equal(canonicalPathAfterLocale('he', genericPathAfterLocale('he', hebrew)), hebrew);
-  }
-  assert.equal(
-    genericPathAfterLocale('he', '/israel-insight/israel-sourcing/israel-ip-ratings'),
-    '/insight/sourcing/israel-ip-ratings',
-  );
+  assert.equal(localizedPath('he', '/insight'), '/he/insight');
 });
 
 test('the language switcher carries the category across locales', () => {
-  assert.equal(localizedPathFromPathname('/en/insight/sourcing', 'he'), '/he/israel-insight/israel-sourcing');
-  assert.equal(localizedPathFromPathname('/he/israel-insight/israel-sourcing', 'fr'), '/fr/insight/sourcing');
+  assert.equal(localizedPathFromPathname('/en/insight/sourcing', 'he'), '/he/insight/sourcing');
+  assert.equal(localizedPathFromPathname('/he/insight/sourcing', 'fr'), '/fr/insight/sourcing');
   assert.equal(localizedPathFromPathname('/es/insight/design/arched', 'it'), '/it/insight/design/arched');
-});
-
-test('each category has exactly one segment per locale, so routes can redirect the rest', () => {
-  assert.equal(insightCategorySegment('en', 'craft'), 'craft');
-  assert.equal(insightCategorySegment('he', 'craft'), 'israel-craft');
-  assert.equal(categoryKeyFromSegment('he', 'israel-craft'), 'craft');
-  // An unprefixed Hebrew segment still names the category, but it is not the
-  // canonical segment — the route sees the mismatch and redirects.
-  assert.equal(categoryKeyFromSegment('he', 'craft'), 'craft');
-  assert.notEqual('craft', insightCategorySegment('he', 'craft'));
-  // Other locales never strip anything.
-  assert.equal(categoryKeyFromSegment('en', 'israel-craft'), 'israel-craft');
-});
-
-test('busting a Hebrew article also reaches its generic redirect route', () => {
-  assert.deepEqual(
-    localizedRevalidationPaths('he', insightArticlePathAfterLocale('sourcing', 'israel-ip-ratings'), {
-      includeLegacyHebrewPath: true,
-    }),
-    [
-      '/he/israel-insight/israel-sourcing/israel-ip-ratings',
-      '/he/insight/sourcing/israel-ip-ratings',
-    ],
-  );
 });
 
 test('every category landing page has fitting copy in every locale', () => {

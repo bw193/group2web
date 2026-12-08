@@ -2,8 +2,8 @@
 // missing locales (es, pt, fr, it, de, he). Reads tests/translations-<loc>-orphan-fix.json
 // for each locale, and:
 //
-//   1. Ignores localized slug input. Hebrew uses israel-<english-slug>;
-//      other locales keep existing slugs or copy English when new.
+//   1. Ignores localized slug input. Every locale keeps its existing slug or
+//      copies English when new.
 //   2. Pre-checks (locale, slug) against current and historical URLs.
 //   3. Inserts (or updates if a row already exists for this product+locale)
 //      under one db.transaction per locale, so a mid-loop failure rolls back.

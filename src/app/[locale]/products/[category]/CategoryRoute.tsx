@@ -13,10 +13,8 @@ import {
 } from '@/lib/product-categories';
 import { productCategoryCopy, type ProductCategoryCopy } from '@/lib/product-category-copy';
 import {
-  categoryKeyFromSegment,
   localizedPath,
   productCategoryPathAfterLocale,
-  productCategorySegment,
   productPathAfterLocale,
 } from '@/lib/public-paths';
 import {
@@ -44,14 +42,13 @@ import { productMetadata, renderProductDetailPage } from './[slug]/ProductDetail
  * slug 404s.
  *
  * Lives outside page.tsx because a page module may only export Next's own
- * names, and the Hebrew mirror route renders it too — the same split as the
- * Insight CategoryRoute.
+ * names — the same split as the Insight CategoryRoute.
  */
 export type ProductCategoryPageProps = { params: Promise<{ locale: string; category: string }> };
 
 /** The category a segment names, or null when it is a product slug. */
 async function loadCategory(locale: string, segment: string) {
-  const id = productCategoryIdFromSlug(categoryKeyFromSegment(locale, segment));
+  const id = productCategoryIdFromSlug(segment);
   if (id === null) return null;
   const { products, categories } = await getProductsPagePublicData(locale);
   const category = categories.find((c) => c.id === id) ?? null;
@@ -80,15 +77,12 @@ function productParams(locale: string, slug: string) {
   return { params: Promise.resolve({ locale, slug }) };
 }
 
-/**
- * The `[category]` params a locale prerenders: the categories the tab bar
- * links to, in that locale's segment form (israel-<slug> for Hebrew).
- */
+/** The `[category]` params a locale prerenders: the categories the tab bar links to. */
 export async function stockedCategoryParams(locale: string): Promise<Array<{ category: string }>> {
   const { products, categories } = await getProductsPagePublicData(locale);
   return productCategoryTabs(locale, products, categories, '')
     .filter((tab) => tab.key !== 'all')
-    .map((tab) => ({ category: productCategorySegment(locale, tab.key) }));
+    .map((tab) => ({ category: tab.key }));
 }
 
 export async function productCategoryMetadata({ params }: ProductCategoryPageProps): Promise<Metadata> {
@@ -127,26 +121,18 @@ export async function productCategoryMetadata({ params }: ProductCategoryPagePro
   }
 }
 
-export async function renderProductCategoryPage(
-  { params }: ProductCategoryPageProps,
-  options: { redirectHebrewSegment?: boolean } = {},
-) {
+export async function renderProductCategoryPage({ params }: ProductCategoryPageProps) {
   const { locale, category: segment } = await params;
   setRequestLocale(locale);
 
   const loaded = await loadCategory(locale, segment);
-  if (!loaded) return renderProductDetailPage(productParams(locale, segment), options);
+  if (!loaded) return renderProductDetailPage(productParams(locale, segment));
   const { category, slug, products, categories, inCategory } = loaded;
 
   const pathAfterLocale = productCategoryPathAfterLocale(slug);
-  // One category, one URL: a Hebrew request on the generic route, or a
-  // segment in the wrong form for this locale, goes to the canonical URL.
-  if (
-    (options.redirectHebrewSegment && locale === 'he') ||
-    segment !== productCategorySegment(locale, slug)
-  ) {
-    permanentRedirect(localizedPath(locale, pathAfterLocale));
-  }
+  // One category, one URL: a segment in another form (category-<id>) goes to
+  // the canonical URL.
+  if (segment !== slug) permanentRedirect(localizedPath(locale, pathAfterLocale));
   // Nothing in it yet: no page worth serving or indexing, and the catalog
   // already lists every product. Temporary, because the category will fill.
   if (inCategory.length === 0) redirect(localizedPath(locale, '/products'));

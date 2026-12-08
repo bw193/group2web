@@ -15,7 +15,6 @@ import { productCategorySlug } from '@/lib/product-categories';
 import { productPageJsonLd } from '@/lib/product-markup';
 import {
   productCategoryPathAfterLocale,
-  productCategorySegment,
   productInquiryPath,
   productPathAfterLocale,
 } from '@/lib/public-paths';
@@ -36,8 +35,8 @@ import ImageGallery from './ImageGallery';
  * or the page of a product that has no category and so keeps the flat one.
  *
  * Lives outside page.tsx because a page module may only export Next's own
- * names, and the Hebrew mirror and the [category] route render it too — the
- * same split as the Insight routes.
+ * names, and the [category] route renders it too — the same split as the
+ * Insight routes.
  */
 export type ProductDetailPageProps = {
   params: Promise<{ locale: string; category?: string; slug: string }>;
@@ -109,10 +108,7 @@ export async function productMetadata({ params }: ProductDetailPageProps): Promi
   }
 }
 
-export async function renderProductDetailPage(
-  { params }: ProductDetailPageProps,
-  options: { redirectHebrewSegment?: boolean } = {},
-) {
+export async function renderProductDetailPage({ params }: ProductDetailPageProps) {
   const { locale, category: categorySegment, slug } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('products');
@@ -125,13 +121,11 @@ export async function renderProductDetailPage(
   const { product, translation: trans, categoryName, specs, images, related, relatedVideos } = detail;
   const categorySlug = productCategorySlug(product.categoryId);
   const productPath = productPathAfterLocale(categorySlug, trans.slug);
-  // One product, one URL. A Hebrew request on the generic route, a flat
-  // /products/<slug> for a product that has a category, or a category segment
-  // that is not this product's own in this locale's form (a moved product, a
-  // stale link, a Hebrew segment missing its israel- prefix) goes to the
-  // canonical URL in a single permanent redirect.
-  const expectedSegment = categorySlug ? productCategorySegment(locale, categorySlug) : undefined;
-  if ((options.redirectHebrewSegment && locale === 'he') || categorySegment !== expectedSegment) {
+  // One product, one URL. A flat /products/<slug> for a product that has a
+  // category, or a category segment that is not this product's own (a moved
+  // product, a stale link), goes to the canonical URL in a single permanent
+  // redirect.
+  if (categorySegment !== (categorySlug || undefined)) {
     permanentRedirect(localizedPath(locale, productPath));
   }
 

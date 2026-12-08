@@ -14,10 +14,8 @@ import {
 } from '@/lib/insight';
 import { insightCategoryCopy, type InsightCategoryCopy } from '@/lib/insight-category-copy';
 import {
-  categoryKeyFromSegment,
   insightArticlePathAfterLocale,
   insightCategoryPathAfterLocale,
-  insightCategorySegment,
   localizedPath,
 } from '@/lib/public-paths';
 import {
@@ -43,15 +41,13 @@ import { getUploadUrl } from '@/lib/utils';
  * unknown segment 404s.
  *
  * Lives outside page.tsx because a page module may only export Next's own
- * names, and the Hebrew mirror route renders it too — the same split as
- * ArticleDetailRoute.tsx.
+ * names — the same split as ArticleDetailRoute.tsx.
  */
 export type CategoryPageProps = { params: Promise<{ locale: string; category: string }> };
 
 async function loadCategory(locale: string, segment: string) {
   const { list, categories } = await getInsightIndexData(locale);
-  const key = categoryKeyFromSegment(locale, segment);
-  const category = categories.find((c) => c.key === key) ?? null;
+  const category = categories.find((c) => c.key === segment) ?? null;
   const articles = category ? list.filter((a) => a.category === category.key) : [];
   return { list, categories, category, articles };
 }
@@ -102,10 +98,7 @@ export async function categoryMetadata({ params }: CategoryPageProps): Promise<M
   }
 }
 
-export async function renderCategoryPage(
-  { params }: CategoryPageProps,
-  options: { redirectHebrewSegment?: boolean } = {},
-) {
+export async function renderCategoryPage({ params }: CategoryPageProps) {
   const { locale, category: segment } = await params;
   setRequestLocale(locale);
   const [t, breadcrumbT] = await Promise.all([
@@ -128,14 +121,6 @@ export async function renderCategoryPage(
   }
 
   const pathAfterLocale = insightCategoryPathAfterLocale(category.key);
-  // One category, one URL: a Hebrew request on the generic route, or a
-  // segment in the wrong form for this locale, goes to the canonical URL.
-  if (
-    (options.redirectHebrewSegment && locale === 'he') ||
-    segment !== insightCategorySegment(locale, category.key)
-  ) {
-    permanentRedirect(localizedPath(locale, pathAfterLocale));
-  }
   // Nothing published yet: no page worth serving or indexing, and the index
   // already lists every story. Temporary, because the category will fill.
   if (articles.length === 0) redirect(localizedPath(locale, '/insight'));

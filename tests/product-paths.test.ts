@@ -11,16 +11,11 @@ import {
 } from '../src/lib/product-categories';
 import { productCategoryCopy } from '../src/lib/product-category-copy';
 import {
-  canonicalPathAfterLocale,
-  categoryKeyFromSegment,
-  genericPathAfterLocale,
   localizedPath,
   localizedPathFromPathname,
   productCategoryPathAfterLocale,
-  productCategorySegment,
   productPathAfterLocale,
 } from '../src/lib/public-paths';
-import { localizedRevalidationPaths } from '../src/lib/public-revalidation';
 import { snippet } from '../src/lib/seo';
 
 test('each category id has one URL segment, and the segment leads back to the id', () => {
@@ -59,73 +54,25 @@ test('a product sits under its category, and the category has a page of its own'
   assert.equal(productPathAfterLocale(null, 'round-backlit-led-mirror'), '/products/round-backlit-led-mirror');
 });
 
-test('Hebrew prefixes the category segment and leaves the stored slug alone', () => {
-  assert.equal(localizedPath('he', '/products'), '/he/israel-products');
+test('Hebrew products sit at the same paths as every other language', () => {
+  assert.equal(localizedPath('he', '/products'), '/he/products');
+  assert.equal(localizedPath('he', productCategoryPathAfterLocale('led-mirrors')), '/he/products/led-mirrors');
   assert.equal(
-    localizedPath('he', productCategoryPathAfterLocale('led-mirrors')),
-    '/he/israel-products/israel-led-mirrors',
+    localizedPath('he', productPathAfterLocale('led-mirrors', 'round-backlit-led-mirror')),
+    '/he/products/led-mirrors/round-backlit-led-mirror',
   );
   assert.equal(
-    localizedPath('he', productPathAfterLocale('led-mirrors', 'israel-round-backlit-led-mirror')),
-    '/he/israel-products/israel-led-mirrors/israel-round-backlit-led-mirror',
-  );
-  // A flat Hebrew slug is already prefixed, so it is never doubled.
-  assert.equal(
-    localizedPath('he', productPathAfterLocale(null, 'israel-round-backlit-led-mirror')),
-    '/he/israel-products/israel-round-backlit-led-mirror',
-  );
-});
-
-test('Hebrew product paths round-trip through the generic form', () => {
-  for (const hebrew of [
-    '/israel-products',
-    '/israel-products/israel-led-mirrors',
-    '/israel-products/israel-led-mirrors/israel-round-backlit-led-mirror',
-  ]) {
-    assert.equal(canonicalPathAfterLocale('he', genericPathAfterLocale('he', hebrew)), hebrew);
-  }
-  assert.equal(
-    genericPathAfterLocale('he', '/israel-products/israel-led-mirrors/israel-round-backlit-led-mirror'),
-    '/products/led-mirrors/israel-round-backlit-led-mirror',
+    localizedPath('he', productPathAfterLocale(null, 'round-backlit-led-mirror')),
+    '/he/products/round-backlit-led-mirror',
   );
 });
 
 test('the language switcher carries the category across locales', () => {
-  assert.equal(
-    localizedPathFromPathname('/en/products/led-mirrors', 'he'),
-    '/he/israel-products/israel-led-mirrors',
-  );
-  assert.equal(
-    localizedPathFromPathname('/he/israel-products/israel-bathroom-mirrors', 'fr'),
-    '/fr/products/bathroom-mirrors',
-  );
+  assert.equal(localizedPathFromPathname('/en/products/led-mirrors', 'he'), '/he/products/led-mirrors');
+  assert.equal(localizedPathFromPathname('/he/products/bathroom-mirrors', 'fr'), '/fr/products/bathroom-mirrors');
   assert.equal(
     localizedPathFromPathname('/es/products/mirror-cabinets/oval-wall-mount-bathroom-mirror-cabinet', 'it'),
     '/it/products/mirror-cabinets/oval-wall-mount-bathroom-mirror-cabinet',
-  );
-});
-
-test('each category has exactly one segment per locale, so routes can redirect the rest', () => {
-  assert.equal(productCategorySegment('en', 'led-mirrors'), 'led-mirrors');
-  assert.equal(productCategorySegment('he', 'led-mirrors'), 'israel-led-mirrors');
-  assert.equal(categoryKeyFromSegment('he', 'israel-led-mirrors'), 'led-mirrors');
-  // An unprefixed Hebrew segment still names the category, but it is not the
-  // canonical segment, so the route redirects.
-  assert.equal(categoryKeyFromSegment('he', 'led-mirrors'), 'led-mirrors');
-  assert.notEqual('led-mirrors', productCategorySegment('he', 'led-mirrors'));
-});
-
-test('busting a Hebrew product also reaches its generic redirect route', () => {
-  assert.deepEqual(
-    localizedRevalidationPaths(
-      'he',
-      productPathAfterLocale('led-mirrors', 'israel-round-backlit-led-mirror'),
-      { includeLegacyHebrewPath: true },
-    ),
-    [
-      '/he/israel-products/israel-led-mirrors/israel-round-backlit-led-mirror',
-      '/he/products/led-mirrors/israel-round-backlit-led-mirror',
-    ],
   );
 });
 
@@ -146,7 +93,7 @@ test('only categories that hold a product get a tab, each linking to its landing
   );
   assert.deepEqual(
     productCategoryTabs('he', products, categories, 'הכל').map((t) => t.href),
-    ['/he/israel-products', '/he/israel-products/israel-led-mirrors', '/he/israel-products/israel-mirror-cabinets'],
+    ['/he/products', '/he/products/led-mirrors', '/he/products/mirror-cabinets'],
   );
 });
 
@@ -178,7 +125,7 @@ test('each category tile counts its products and shows its chosen cover, or a st
       ['mirror-cabinets', 'Mirror Cabinets', '/en/products/mirror-cabinets', 2, 'cabinet-new.jpg'],
     ],
   );
-  assert.equal(productCategoryTiles('he', products, categories)[0].href, '/he/israel-products/israel-led-mirrors');
+  assert.equal(productCategoryTiles('he', products, categories)[0].href, '/he/products/led-mirrors');
   for (const id of Object.keys(PRODUCT_CATEGORY_COVERS)) {
     assert.ok(PRODUCT_CATEGORY_SLUGS[Number(id)], `cover for unknown category ${id}`);
   }
