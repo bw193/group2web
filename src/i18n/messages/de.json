@@ -250,7 +250,10 @@
     "replyTime": "Wir antworten innerhalb eines Werktags.",
     "placeholderWithProduct": "Mengen, Ausführungen und Lieferzeit für {product}…",
     "placeholderGeneral": "Erzählen Sie uns von Volumen, Maßen, Zeitplänen oder erforderlichen Zertifizierungen…",
-    "clearSelectedProduct": "Ausgewähltes Produkt entfernen"
+    "clearSelectedProduct": "Ausgewähltes Produkt entfernen",
+    "salesContactLabel": "Ihre Anfrage ging an",
+    "salesFallback": "Sollten Sie innerhalb eines Werktags nichts von {name} hören, schreiben Sie gern an <link>{email}</link>.",
+    "salesFallbackGeneral": "Sollten Sie innerhalb eines Werktags nichts von uns hören, schreiben Sie gern an <link>{email}</link>."
   },
   "footer": {
     "staffPortal": "Mitarbeiterportal",

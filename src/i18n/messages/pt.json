@@ -250,7 +250,10 @@
     "replyTime": "Responderemos em um dia útil.",
     "placeholderWithProduct": "Quantidades, acabamentos e prazos que você busca para {product}…",
     "placeholderGeneral": "Conte-nos sobre volumes, dimensões, prazos ou certificações que precisa…",
-    "clearSelectedProduct": "Limpar produto selecionado"
+    "clearSelectedProduct": "Limpar produto selecionado",
+    "salesContactLabel": "Sua consulta foi enviada para",
+    "salesFallback": "Se não tiver notícias de {name} em até um dia útil, fique à vontade para escrever para <link>{email}</link>.",
+    "salesFallbackGeneral": "Se não tiver notícias nossas em até um dia útil, fique à vontade para escrever para <link>{email}</link>."
   },
   "footer": {
     "staffPortal": "Portal da equipe",

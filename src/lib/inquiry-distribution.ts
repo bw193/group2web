@@ -12,14 +12,26 @@ import {
   serializeInquiryRoutingState,
 } from '@/lib/inquiry-routing';
 
-interface InquiryRecipient {
+export interface InquiryRecipient {
   id: number;
   email: string;
+  fullName: string;
 }
 
 export type InquiryDistributionResult =
   | { status: 'sent'; recipientCount: number }
   | { status: 'skipped'; reason: 'not_configured' | 'no_recipients' };
+
+function emailSettings() {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.INQUIRY_FROM_EMAIL?.trim();
+  return apiKey && from ? { apiKey, from } : null;
+}
+
+/** Inquiry emails go out only when both Resend settings are present. */
+export function isInquiryEmailConfigured(): boolean {
+  return emailSettings() !== null;
+}
 
 function buildInquiryUrl(origin: string | undefined, inquiryId: number): string | null {
   if (!origin) return null;
@@ -60,7 +72,7 @@ export async function claimInquiryRecipient(
     if (!inquiry) return null;
 
     const recipients = await tx
-      .select({ id: users.id, email: users.email, status: users.status })
+      .select({ id: users.id, email: users.email, fullName: users.fullName, status: users.status })
       .from(users)
       .where(inArray(users.id, state.recipientUserIds))
       .orderBy(asc(users.createdAt), asc(users.id));
@@ -77,7 +89,9 @@ export async function claimInquiryRecipient(
       const recipient = recipients.find((candidate) =>
         candidate.id === inquiry.recipientUserId && eligibleRecipientIds.has(candidate.id),
       );
-      return recipient ? { id: recipient.id, email: recipient.email } : null;
+      return recipient
+        ? { id: recipient.id, email: recipient.email, fullName: recipient.fullName }
+        : null;
     }
 
     const cutoff = new Date(
@@ -129,22 +143,29 @@ export async function claimInquiryRecipient(
         .where(eq(siteSettings.key, INQUIRY_RECIPIENT_USER_IDS_KEY));
     }
 
-    return { id: recipient.id, email: recipient.email };
+    return { id: recipient.id, email: recipient.email, fullName: recipient.fullName };
   });
 }
 
+/**
+ * Email the inquiry to its salesperson. Pass `claimedRecipient` when the
+ * request already ran claimInquiryRecipient (null: nobody was available);
+ * leave it out to pick the salesperson here.
+ */
 export async function distributeInquiry(
   inquiry: InquiryEmailDetails,
   origin?: string,
+  claimedRecipient?: InquiryRecipient | null,
 ): Promise<InquiryDistributionResult> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.INQUIRY_FROM_EMAIL?.trim();
-
-  if (!apiKey || !from) {
+  const settings = emailSettings();
+  if (!settings) {
     return { status: 'skipped', reason: 'not_configured' };
   }
+  const { apiKey, from } = settings;
 
-  const recipient = await claimInquiryRecipient(inquiry.id);
+  const recipient = claimedRecipient !== undefined
+    ? claimedRecipient
+    : await claimInquiryRecipient(inquiry.id);
   if (!recipient) {
     return { status: 'skipped', reason: 'no_recipients' };
   }

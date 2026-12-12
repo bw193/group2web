@@ -250,7 +250,10 @@
     "replyTime": "We'll reply within one business day.",
     "placeholderWithProduct": "Quantities, finishes, lead time you're targeting for the {product}…",
     "placeholderGeneral": "Tell us about volumes, dimensions, timeline, or certifications you need…",
-    "clearSelectedProduct": "Clear selected product"
+    "clearSelectedProduct": "Clear selected product",
+    "salesContactLabel": "Your inquiry was sent to",
+    "salesFallback": "If you haven't heard from {name} within one business day, feel free to email <link>{email}</link>.",
+    "salesFallbackGeneral": "If you haven't heard from us within one business day, feel free to email <link>{email}</link>."
   },
   "footer": {
     "staffPortal": "Staff Portal",

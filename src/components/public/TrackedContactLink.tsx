@@ -14,6 +14,8 @@ const eventByMethod: Record<DirectContactMethod, string> = {
 
 type TrackedContactLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'onClick'> & {
   href: string;
+  /** Recorded instead of href, to keep a person's own address out of analytics. */
+  trackingHref?: string;
   method: DirectContactMethod;
   location: string;
   children: ReactNode;
@@ -21,6 +23,7 @@ type TrackedContactLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'hr
 
 export default function TrackedContactLink({
   href,
+  trackingHref,
   method,
   location,
   children,
@@ -30,7 +33,7 @@ export default function TrackedContactLink({
 
   function handleClick() {
     const eventName = eventByMethod[method];
-    const payload = { method, location, locale, href };
+    const payload = { method, location, locale, href: trackingHref ?? href };
 
     sendGAEvent('event', eventName, payload);
     track(eventName, payload);

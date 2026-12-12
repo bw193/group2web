@@ -4,7 +4,17 @@ import { inquiries } from '@/lib/db/schema';
 import { desc } from 'drizzle-orm';
 import { getSession } from '@/lib/auth';
 import { z } from 'zod';
-import { distributeInquiry } from '@/lib/inquiry-distribution';
+import {
+  claimInquiryRecipient,
+  distributeInquiry,
+  isInquiryEmailConfigured,
+  type InquiryRecipient,
+} from '@/lib/inquiry-distribution';
+import { parseInquirySalesContact } from '@/lib/inquiry-sales-contact';
+import { settleWithin } from '@/lib/utils';
+
+// How long the customer's reply may wait for the salesperson pick.
+const RECIPIENT_PICK_TIME_LIMIT_MS = 3000;
 
 const inquirySchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -64,9 +74,35 @@ export async function POST(request: NextRequest) {
       })
       .returning();
 
+    // Pick the salesperson now, so the thank-you page can tell the customer who
+    // has their inquiry. The email still goes out after the response, to the
+    // same pick. undefined = no pick (email off) or a failed one, which the
+    // email step retries.
+    const recipientPick: Promise<InquiryRecipient | null | undefined> = isInquiryEmailConfigured()
+      ? claimInquiryRecipient(createdInquiry.id).catch((error) => {
+          console.error(
+            `[inquiry-distribution] Inquiry ${createdInquiry.id} recipient lookup failed:`,
+            error,
+          );
+          return undefined;
+        })
+      : Promise.resolve(undefined);
+    // The pick normally takes milliseconds. If it is ever slow, reply anyway:
+    // the customer must reach the thank-you page (the Ads lead conversion),
+    // which then shows its general line instead of a name.
+    const recipient = await settleWithin(recipientPick, RECIPIENT_PICK_TIME_LIMIT_MS, () => {
+      console.warn(
+        `[inquiry-distribution] Inquiry ${createdInquiry.id}: slow recipient lookup, replying without a name`,
+      );
+    });
+
     after(async () => {
       try {
-        const distribution = await distributeInquiry(createdInquiry, request.nextUrl.origin);
+        const distribution = await distributeInquiry(
+          createdInquiry,
+          request.nextUrl.origin,
+          await recipientPick,
+        );
         if (distribution.status === 'skipped') {
           console.warn(
             `[inquiry-distribution] Inquiry ${createdInquiry.id} skipped: ${distribution.reason}`,
@@ -79,7 +115,16 @@ export async function POST(request: NextRequest) {
       }
     });
 
-    return NextResponse.json({ message: 'Inquiry submitted successfully' }, { status: 201 });
+    // Only the customer who just sent the form gets this: the thank-you page
+    // names the salesperson and their email address.
+    const salesContact = recipient
+      ? parseInquirySalesContact({ name: recipient.fullName, email: recipient.email })
+      : null;
+
+    return NextResponse.json(
+      { message: 'Inquiry submitted successfully', salesContact },
+      { status: 201 },
+    );
   } catch (error) {
     console.error('Inquiry submission error:', error);
     return NextResponse.json({ error: 'Failed to submit inquiry' }, { status: 500 });

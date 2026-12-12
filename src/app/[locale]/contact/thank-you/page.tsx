@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Check, ArrowRight } from 'lucide-react';
 import TrackedContactLink from '@/components/public/TrackedContactLink';
+import InquirySalesContact from '@/components/public/InquirySalesContact';
 import { localizedPath } from '@/lib/public-paths';
 import { robotsForPublicPage } from '@/lib/indexing';
 
@@ -63,6 +64,8 @@ export default async function ContactThankYouPage({
           >
             {t('success')}
           </p>
+
+          <InquirySalesContact />
 
           <div
             className="mt-10 pt-10 border-t border-warm-border flex flex-wrap items-center gap-x-8 gap-y-4"

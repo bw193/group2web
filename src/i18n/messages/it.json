@@ -250,7 +250,10 @@
     "replyTime": "Risponderemo entro un giorno lavorativo.",
     "placeholderWithProduct": "Quantità, finiture e tempi che cerchi per {product}…",
     "placeholderGeneral": "Parlaci di volumi, dimensioni, tempi o certificazioni di cui hai bisogno…",
-    "clearSelectedProduct": "Rimuovi prodotto selezionato"
+    "clearSelectedProduct": "Rimuovi prodotto selezionato",
+    "salesContactLabel": "La tua richiesta è stata inviata a",
+    "salesFallback": "Se non ricevi notizie da {name} entro un giorno lavorativo, scrivi pure a <link>{email}</link>.",
+    "salesFallbackGeneral": "Se non ricevi nostre notizie entro un giorno lavorativo, scrivi pure a <link>{email}</link>."
   },
   "footer": {
     "staffPortal": "Area riservata",

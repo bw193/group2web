@@ -250,7 +250,10 @@
     "replyTime": "Nous répondrons sous un jour ouvré.",
     "placeholderWithProduct": "Quantités, finitions et délais visés pour {product}…",
     "placeholderGeneral": "Parlez-nous des volumes, dimensions, délais ou certifications dont vous avez besoin…",
-    "clearSelectedProduct": "Effacer le produit sélectionné"
+    "clearSelectedProduct": "Effacer le produit sélectionné",
+    "salesContactLabel": "Votre demande a été envoyée à",
+    "salesFallback": "Sans nouvelles de {name} sous un jour ouvré, n'hésitez pas à écrire à <link>{email}</link>.",
+    "salesFallbackGeneral": "Sans nouvelles de notre part sous un jour ouvré, n'hésitez pas à écrire à <link>{email}</link>."
   },
   "footer": {
     "staffPortal": "Portail du personnel",

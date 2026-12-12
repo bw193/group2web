@@ -250,7 +250,10 @@
     "replyTime": "נחזור אליכם תוך יום עסקים אחד.",
     "placeholderWithProduct": "כמויות, גימורים וזמן אספקה שאתם מכוונים אליהם עבור {product}…",
     "placeholderGeneral": "ספרו לנו על כמויות, מידות, לוח זמנים או תקנים שאתם צריכים…",
-    "clearSelectedProduct": "ניקוי המוצר הנבחר"
+    "clearSelectedProduct": "ניקוי המוצר הנבחר",
+    "salesContactLabel": "פנייתכם נשלחה אל",
+    "salesFallback": "אם לא קיבלתם מענה תוך יום עסקים אחד, אתם מוזמנים לכתוב אל <link>{email}</link>.",
+    "salesFallbackGeneral": "אם לא קיבלתם מענה תוך יום עסקים אחד, אתם מוזמנים לכתוב אל <link>{email}</link>."
   },
   "footer": {
     "staffPortal": "פורטל צוות",

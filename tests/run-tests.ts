@@ -25,3 +25,4 @@ import './video-duration.test';
 import './legacy-video-slugs.test';
 import './inquiry-email.test';
 import './inquiry-recipient-history.test';
+import './inquiry-sales-contact.test';
