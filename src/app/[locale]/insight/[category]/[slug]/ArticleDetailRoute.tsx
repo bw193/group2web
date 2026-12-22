@@ -31,7 +31,7 @@ import {
   insightCategoryPathAfterLocale,
 } from '@/lib/public-paths';
 import { getUploadUrl } from '@/lib/utils';
-import { withResponsiveDescriptionImages } from '@/lib/description-images';
+import { withResponsiveDescriptionImages, withScrollableTables } from '@/lib/description-images';
 import { authorEmail } from '@/lib/insight-authors';
 import TrackedContactLink from '@/components/public/TrackedContactLink';
 
@@ -219,7 +219,7 @@ export async function renderArticlePage({ params }: ArticlePageProps) {
           <div
             id="article-body"
             className="article-prose"
-            dangerouslySetInnerHTML={{ __html: body ? withResponsiveDescriptionImages(body) : '' }}
+            dangerouslySetInnerHTML={{ __html: body ? withResponsiveDescriptionImages(withScrollableTables(body)) : '' }}
           />
 
           {/* Closer — recaps the byline and hands the reader back to the index

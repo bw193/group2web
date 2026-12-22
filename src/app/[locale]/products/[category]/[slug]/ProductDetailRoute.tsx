@@ -10,7 +10,7 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { defaultLocale, locales } from '@/i18n/config';
 import { isIndexableLocalePath } from '@/lib/indexing';
 import { getProductDetailData, getProductMetadataData } from '@/lib/public-data';
-import { withResponsiveDescriptionImages } from '@/lib/description-images';
+import { withResponsiveDescriptionImages, withScrollableTables } from '@/lib/description-images';
 import { productCategorySlug } from '@/lib/product-categories';
 import { productPageJsonLd } from '@/lib/product-markup';
 import {
@@ -252,13 +252,13 @@ export async function renderProductDetailPage({ params }: ProductDetailPageProps
                     {specs.map((spec) => (
                       <div
                         key={spec.id}
-                        className="grid grid-cols-[40%_1fr] sm:grid-cols-[150px_1fr] gap-4 py-3.5"
+                        className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] sm:grid-cols-[150px_minmax(0,1fr)] gap-4 py-3.5"
                       >
-                        <dt className="text-[12px] font-body font-semibold text-ink-mid tracking-[0.1em] uppercase pt-0.5">
+                        <dt className="min-w-0 break-words text-[12px] font-body font-semibold text-ink-mid tracking-[0.1em] uppercase pt-0.5">
                           {spec.specKey}
                         </dt>
-                        <dd className="text-[15px] font-body font-normal text-ink leading-[1.5]">
-                          {spec.specValue}
+                        <dd className="min-w-0 break-words text-[15px] font-body font-normal text-ink leading-[1.5]">
+                          {withSlashBreaks(spec.specValue)}
                         </dd>
                       </div>
                     ))}
@@ -293,7 +293,7 @@ export async function renderProductDetailPage({ params }: ProductDetailPageProps
                 <p className="kicker-plain mb-5">{t('detailsTitle')}</p>
                 <div
                   className="prose-content text-[16px]"
-                  dangerouslySetInnerHTML={{ __html: withResponsiveDescriptionImages(trans.fullDescription) }}
+                  dangerouslySetInnerHTML={{ __html: withResponsiveDescriptionImages(withScrollableTables(trans.fullDescription)) }}
                 />
               </div>
             </div>
@@ -356,4 +356,15 @@ export async function renderProductDetailPage({ params }: ProductDetailPageProps
       </section>
     </>
   );
+}
+
+/**
+ * A spec value with a line-break chance after each "/", so a list like
+ * "light/defogger/time&temperature/bluetooth" or "alluminio/argentato/argentato"
+ * wraps between its items on a phone instead of in the middle of a word. The
+ * text itself is unchanged: <wbr> adds no characters.
+ */
+function withSlashBreaks(value: string) {
+  const parts = value.split('/');
+  return parts.flatMap((part, i) => (i < parts.length - 1 ? [part, '/', <wbr key={i} />] : [part]));
 }

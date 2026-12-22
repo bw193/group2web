@@ -334,6 +334,18 @@
   margin-block: 2em;
   overflow-x: auto;
 }
+/* A table of four or more columns keeps a readable width on a phone and
+   scrolls in its box, instead of squeezing each column to a word per line.
+   !important because the CMS editor writes its own min-width (25px a column)
+   on the table itself. */
+.article-prose .article-table-wrap table:has(tr > :nth-child(4)) {
+  min-width: 40rem !important;
+}
+/* The same scroll box for a table in a product description (none yet). */
+.prose-content .article-table-wrap {
+  margin-block: 1.5em;
+  overflow-x: auto;
+}
 .article-prose table {
   width: 100%;
   border-collapse: collapse;

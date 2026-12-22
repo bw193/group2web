@@ -138,3 +138,40 @@ export function withResponsiveDescriptionImages(html: string): string {
     return extra ? tag.replace(/\s*\/?>$/, `${extra}>`) : tag;
   });
 }
+
+// A wide table (several columns of words) can't shrink below its longest
+// words, so on a phone it pushed the whole page sideways: article #23 was 526px
+// wide and #8 609px on a 390px screen. Each table now sits in a box that
+// scrolls sideways on its own (`.article-table-wrap`, see globals.css).
+const TABLE_TAG = /<(\/?)table\b[^>]*>/gi;
+const TABLE_WRAP_BEFORE = /<div\b[^>]*\bclass\s*=\s*"[^"]*\barticle-table-wrap\b[^"]*"[^>]*>\s*$/i;
+
+/**
+ * Wraps every top-level `<table>` in saved rich text in
+ * `<div class="article-table-wrap">`. A table that already has the wrapper is
+ * left as it is, so running this twice changes nothing; tables inside tables
+ * stay with their outer table, and an unclosed table is left untouched.
+ */
+export function withScrollableTables(html: string): string {
+  if (!/<table\b/i.test(html)) return html;
+  let out = '';
+  let copiedTo = 0;
+  let depth = 0;
+  let start = 0;
+  for (const match of html.matchAll(TABLE_TAG)) {
+    const index = match.index ?? 0;
+    if (match[1] !== '/') {
+      if (depth === 0) start = index;
+      depth += 1;
+      continue;
+    }
+    if (depth === 0) continue;
+    depth -= 1;
+    if (depth > 0) continue;
+    const end = index + match[0].length;
+    if (TABLE_WRAP_BEFORE.test(html.slice(Math.max(copiedTo, start - 300), start))) continue;
+    out += `${html.slice(copiedTo, start)}<div class="article-table-wrap">${html.slice(start, end)}</div>`;
+    copiedTo = end;
+  }
+  return out + html.slice(copiedTo);
+}
