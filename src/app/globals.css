@@ -171,6 +171,23 @@
 }
 
 /* ============================================================================
+   COUNT-UP — while it counts, the moving figure is painted over the real one,
+   which stays in the page's text (see CountUp.tsx)
+   ============================================================================ */
+
+.count-up {
+  position: relative;
+  display: inline-block;
+}
+.count-up[data-counting] { visibility: hidden; }
+.count-up[data-counting]::before {
+  content: attr(data-counting);
+  position: absolute;
+  inset: 0;
+  visibility: visible;
+}
+
+/* ============================================================================
    NAV LINK — subtle left-anchored underline
    ============================================================================ */
 

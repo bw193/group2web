@@ -21,6 +21,7 @@ import './video-sitemap.test';
 import './image-sitemap.test';
 import './video-schema.test';
 import './about-video.test';
+import './count-up.test';
 import './video-duration.test';
 import './legacy-video-slugs.test';
 import './inquiry-email.test';
