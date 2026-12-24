@@ -11,6 +11,7 @@ import {
   type UsedDescription,
 } from '@/lib/description-images';
 import { useT } from '../../_lib/i18n';
+import { loadProduct } from '../../_lib/product-preload';
 import { useAuth } from '../../_components/cms-client-layout';
 import ProductHistory from '../../_components/ProductHistory';
 import RichTextEditor from '../../_components/RichTextEditor';
@@ -96,8 +97,7 @@ export default function ProductEditPage() {
       .catch(() => {});
 
     if (!isNew) {
-      fetch(`/api/products/${id}?locale=en`)
-        .then((r) => r.json())
+      loadProduct(id)
         .then((data) => {
           const enTrans = data.translations?.find((t: any) => t.locale === 'en') || data.translations?.[0];
           setForm({

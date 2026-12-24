@@ -1,12 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Plus, Edit2, Trash2, Star, Search, Rocket, GitCompare } from 'lucide-react';
 import { getUploadUrl } from '@/lib/utils';
 import { useAuth } from '../_components/cms-client-layout';
 import { LastEditedBy, type LastEdit } from '../_components/ProductHistory';
 import { useT } from '../_lib/i18n';
+import { preloadProduct } from '../_lib/product-preload';
 
 interface Product {
   id: number;
@@ -198,7 +200,7 @@ export default function ProductsListPage() {
                   <input type="checkbox" checked={selected.has(product.id)} onChange={() => toggleSelect(product.id)} />
                 </td>
                 <td className="py-2">
-                  <img src={getUploadUrl(product.imageUrl)} alt="" className="w-12 h-12 object-cover rounded" />
+                  <Image src={getUploadUrl(product.imageUrl)} alt="" width={48} height={48} className="w-12 h-12 object-cover rounded" />
                 </td>
                 <td className="py-2 font-medium">{product.name}</td>
                 <td className="py-2 text-text-secondary">{product.modelNumber || '-'}</td>
@@ -210,7 +212,11 @@ export default function ProductsListPage() {
                 )}
                 <td className="py-2">
                   <div className="flex gap-1">
-                    <Link href={`/cms/products/${product.id}`} className="p-2 hover:bg-gray-100 rounded">
+                    <Link
+                      href={`/cms/products/${product.id}`}
+                      onPointerEnter={() => preloadProduct(String(product.id))}
+                      className="p-2 hover:bg-gray-100 rounded"
+                    >
                       <Edit2 size={16} />
                     </Link>
                     <button onClick={() => handleDelete(product.id)} className="p-2 hover:bg-red-50 text-red-500 rounded">
