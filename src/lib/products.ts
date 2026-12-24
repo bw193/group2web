@@ -1,4 +1,5 @@
-import { and, eq, like, ne, type SQL } from 'drizzle-orm';
+import { and, eq, like, ne, sql, type SQL } from 'drizzle-orm';
+import type { DB } from './db';
 import { productSlugHistory, productTranslations } from './db/schema';
 import {
   extractDescriptionImages,
@@ -9,6 +10,16 @@ import {
 import { slugify } from './utils';
 
 export const PRODUCT_SLUG_SOURCE_LOCALE = 'en';
+
+/**
+ * Names the signed-in account as the one making this transaction's product
+ * changes. The triggers that record the edit history read it as the transaction
+ * commits (drizzle/20261224021333_product_history.sql); without it, a change is
+ * recorded as a script's.
+ */
+export async function setProductEditor(tx: Pick<DB, 'execute'>, userId: number): Promise<void> {
+  await tx.execute(sql`select set_config('app.editor_id', ${String(userId)}, true)`);
+}
 
 /**
  * The descriptions on photos in other products' full descriptions for

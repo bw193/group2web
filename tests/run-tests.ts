@@ -8,6 +8,7 @@ import './indexnow.test.mjs';
 import './seo-snippets.test';
 import './product-slugs.test';
 import './product-specs.test';
+import './product-history.test';
 import './product-markup.test';
 import './description-images.test';
 import './related-products.test';

@@ -9,6 +9,7 @@ import {
   findTranslationImageProblems,
   productSlugFromInput,
   resolveProductTranslationSlug,
+  setProductEditor,
 } from '@/lib/products';
 import { productCategorySlug } from '@/lib/product-categories';
 import {
@@ -162,6 +163,7 @@ export async function POST(request: NextRequest) {
     // rolls back the product row too, so the public site never sees a product
     // with missing locale translations.
     const { product, finalTranslations } = await db.transaction(async (tx) => {
+      await setProductEditor(tx, session.userId);
       const [created] = await tx.insert(products).values({
         categoryId: categoryId || null,
         modelNumber: modelNumber || null,

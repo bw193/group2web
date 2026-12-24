@@ -9,6 +9,7 @@ import {
   findTranslationImageProblems,
   productSlugFromInput,
   resolveProductTranslationSlug,
+  setProductEditor,
 } from '@/lib/products';
 import { productCategorySlug } from '@/lib/product-categories';
 import { saveProductSpecifications } from '@/lib/product-specs';
@@ -107,6 +108,7 @@ export async function PUT(
   let newTrans: { locale: string; slug: string }[] = [];
   try {
     newTrans = await db.transaction(async (tx) => {
+      await setProductEditor(tx, session.userId);
       await tx.update(products)
         .set({
           categoryId: body.categoryId ?? existing.categoryId,
@@ -261,7 +263,10 @@ export async function DELETE(
     .limit(1);
   const category = productCategorySlug(deleted?.categoryId);
 
-  await db.delete(products).where(eq(products.id, productId));
+  await db.transaction(async (tx) => {
+    await setProductEditor(tx, session.userId);
+    await tx.delete(products).where(eq(products.id, productId));
+  });
 
   const seenLocales = new Set<string>();
   for (const t of delTrans) {

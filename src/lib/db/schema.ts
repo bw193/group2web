@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { index, jsonb, pgTable, text, integer, serial, boolean, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, index, jsonb, pgSchema, pgTable, text, integer, serial, boolean, timestamp, uuid } from 'drizzle-orm/pg-core';
+import type { ProductChangeAction, ProductChangeSource, ProductFieldChange } from '@/lib/product-history';
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -96,6 +97,29 @@ export const productImages = pgTable('product_images', {
   isPrimary: boolean('is_primary').notNull().default(false),
   displayOrder: integer('display_order').notNull().default(0),
 });
+
+// Who changed which product, when, and what it said before: one row per product
+// per save. Database triggers write it, for CMS saves and scripts alike; the app
+// only reads it. It names staff, so only admins may see it, and it sits outside
+// the `public` schema. Migration: drizzle/20261224021333_product_history.sql.
+export const productHistorySchema = pgSchema('product_history');
+
+export const productChanges = productHistorySchema.table('changes', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  productId: integer('product_id').notNull(),
+  productName: text('product_name'),
+  action: text('action').$type<ProductChangeAction>().notNull(),
+  source: text('source').$type<ProductChangeSource>().notNull(),
+  // The CMS account; null for a script.
+  editorId: integer('editor_id'),
+  // The account's name when it saved, or the name a script gave, if any.
+  editorName: text('editor_name'),
+  program: text('program'),
+  changes: jsonb('changes').$type<ProductFieldChange[]>().notNull(),
+  changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  productIdx: index('changes_product_idx').on(table.productId, table.id.desc()),
+}));
 
 // Insight (editorial journal). Same translation pattern as products: a base
 // `articles` row plus per-locale `article_translations` (unique per
