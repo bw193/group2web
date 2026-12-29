@@ -15,6 +15,14 @@ export const users = pgTable('users', {
   updatedAt: timestamp('updated_at', { mode: 'string' }).notNull().defaultNow(),
 });
 
+// What employees set about themselves in the CMS (My profile). Kept out of
+// `users`, which the login reads whole: see drizzle/20261229024342_user_profiles.sql.
+export const userProfiles = pgTable('user_profiles', {
+  userId: integer('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  jobTitle: text('job_title'),
+  updatedAt: timestamp('updated_at', { mode: 'string' }).notNull().defaultNow(),
+});
+
 export const banners = pgTable('banners', {
   id: serial('id').primaryKey(),
   imageUrl: text('image_url').notNull(),

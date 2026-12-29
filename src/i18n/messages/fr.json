@@ -227,7 +227,7 @@
     "productInterest": "Catégorie de produit",
     "message": "Votre message",
     "submit": "Envoyer la Demande",
-    "success": "Merci ! Votre demande a été soumise avec succès. Nous vous contacterons bientôt.",
+    "success": "Votre demande a été soumise avec succès. Nous vous contacterons bientôt.",
     "error": "Une erreur s'est produite. Veuillez réessayer plus tard.",
     "info": "Informations de Contact",
     "emailLabel": "Email",
@@ -252,8 +252,8 @@
     "placeholderGeneral": "Parlez-nous des volumes, dimensions, délais ou certifications dont vous avez besoin…",
     "clearSelectedProduct": "Effacer le produit sélectionné",
     "salesContactLabel": "Votre demande a été envoyée à",
-    "salesFallback": "Sans nouvelles de {name} sous un jour ouvré, n'hésitez pas à écrire à <link>{email}</link>.",
-    "salesFallbackGeneral": "Sans nouvelles de notre part sous un jour ouvré, n'hésitez pas à écrire à <link>{email}</link>."
+    "salesFallback": "Sans nouvelles de {name} sous un jour ouvré, ou pour toute question ou préoccupation, écrivez-nous à <link>{email}</link>.",
+    "salesFallbackGeneral": "Sans nouvelles de notre part sous un jour ouvré, ou pour toute question ou préoccupation, écrivez-nous à <link>{email}</link>."
   },
   "footer": {
     "staffPortal": "Portail du personnel",

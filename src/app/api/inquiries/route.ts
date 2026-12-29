@@ -11,10 +11,14 @@ import {
   type InquiryRecipient,
 } from '@/lib/inquiry-distribution';
 import { parseInquirySalesContact } from '@/lib/inquiry-sales-contact';
+import { findSalesPerson } from '@/lib/sales-team';
+import { getJobTitle } from '@/lib/user-profiles';
 import { settleWithin } from '@/lib/utils';
 
 // How long the customer's reply may wait for the salesperson pick.
 const RECIPIENT_PICK_TIME_LIMIT_MS = 3000;
+// Of that, how long it may wait for their job title after the pick.
+const JOB_TITLE_TIME_LIMIT_MS = 1000;
 
 const inquirySchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -87,10 +91,29 @@ export async function POST(request: NextRequest) {
           return undefined;
         })
       : Promise.resolve(undefined);
+    // The thank-you page also shows the salesperson's job title (CMS: My
+    // profile). It is looked up after the pick and apart from it: a failed or
+    // slow lookup costs only the title, and the email waits for the pick alone.
+    const contactPick = recipientPick.then(async (recipient) => {
+      const salesPerson = findSalesPerson(recipient?.email);
+      const jobTitle = recipient && salesPerson
+        ? await settleWithin(
+            getJobTitle(recipient.id).catch((error) => {
+              console.error(
+                `[inquiry-distribution] Inquiry ${createdInquiry.id} job title lookup failed:`,
+                error,
+              );
+              return null;
+            }),
+            JOB_TITLE_TIME_LIMIT_MS,
+          )
+        : null;
+      return { recipient, salesPerson, jobTitle };
+    });
     // The pick normally takes milliseconds. If it is ever slow, reply anyway:
     // the customer must reach the thank-you page (the Ads lead conversion),
     // which then shows its general line instead of a name.
-    const recipient = await settleWithin(recipientPick, RECIPIENT_PICK_TIME_LIMIT_MS, () => {
+    const picked = await settleWithin(contactPick, RECIPIENT_PICK_TIME_LIMIT_MS, () => {
       console.warn(
         `[inquiry-distribution] Inquiry ${createdInquiry.id}: slow recipient lookup, replying without a name`,
       );
@@ -116,9 +139,17 @@ export async function POST(request: NextRequest) {
     });
 
     // Only the customer who just sent the form gets this: the thank-you page
-    // names the salesperson and their email address.
-    const salesContact = recipient
-      ? parseInquirySalesContact({ name: recipient.fullName, email: recipient.email })
+    // names the salesperson, with their job title and both their addresses,
+    // chengtaimirror.com first. Someone not on the sales team list isn't named
+    // (the page shows its general line), so a personal sign-in address is never
+    // shown.
+    const salesContact = picked?.recipient && picked.salesPerson
+      ? parseInquirySalesContact({
+          name: picked.recipient.fullName,
+          title: picked.jobTitle,
+          email: picked.salesPerson.contactEmail,
+          otherEmail: picked.salesPerson.signInEmail,
+        })
       : null;
 
     return NextResponse.json(

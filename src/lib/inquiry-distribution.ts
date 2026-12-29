@@ -11,6 +11,7 @@ import {
   selectNextRecipientId,
   serializeInquiryRoutingState,
 } from '@/lib/inquiry-routing';
+import { inquiryEmailAddresses } from '@/lib/sales-team';
 
 export interface InquiryRecipient {
   id: number;
@@ -175,7 +176,8 @@ export async function distributeInquiry(
   });
   const payload = {
     from,
-    to: [recipient.email],
+    // A salesperson gets it in both mailboxes (src/lib/sales-team.ts).
+    to: inquiryEmailAddresses(recipient.email),
     reply_to: inquiry.email,
     subject,
     html,

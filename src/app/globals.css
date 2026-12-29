@@ -725,6 +725,28 @@
 }
 
 /* ============================================================================
+   TICK — inquiry thank-you page
+   The ring, then the tick, draw themselves once, like the homepage timeline's
+   icons. Both shapes use pathLength="1", so 1 is the whole line.
+   ============================================================================ */
+
+.tick-draw { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.tick-draw circle {
+  stroke-width: 1;
+  stroke-opacity: 0.55;
+  stroke-dasharray: 1;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  animation: tick-draw 0.9s 0.25s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+.tick-draw path {
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  animation: tick-draw 0.45s 0.95s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+@keyframes tick-draw { from { stroke-dashoffset: 1; } }
+
+/* ============================================================================
    RTL — direction-aware overrides for Hebrew (dir="rtl")
    Tailwind logical utilities (ms/me/ps/pe/start/end) flip automatically; these
    handle the few raw-CSS rules that hard-code a physical side.
@@ -773,6 +795,7 @@
     transform: none !important;
   }
   .workflow-draw * { animation: none !important; stroke-dashoffset: 0 !important; }
+  .tick-draw * { animation: none !important; }
   .workflow-ring,
   .workflow-line::after { animation: none !important; display: none !important; }
 }

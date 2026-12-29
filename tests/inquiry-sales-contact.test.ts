@@ -39,6 +39,24 @@ test('a sales contact needs a name and a plausible email address', () => {
   }
 });
 
+test('a second address is kept only when it is usable and different', () => {
+  assert.deepEqual(
+    parseInquirySalesContact({ name: 'Isla Zhang', email: 'isla@example.test', otherEmail: ' bolen7@example.test ' }),
+    { name: 'Isla Zhang', email: 'isla@example.test', otherEmail: 'bolen7@example.test' },
+  );
+  for (const otherEmail of [undefined, null, '', 'ISLA@example.test', 'not-an-address', 'x@example.test?cc=boss', 7]) {
+    assert.deepEqual(
+      parseInquirySalesContact({ name: 'Isla Zhang', email: 'isla@example.test', otherEmail }),
+      { name: 'Isla Zhang', email: 'isla@example.test' },
+      String(otherEmail),
+    );
+  }
+  // The second address never stands in for a bad first one.
+  assert.equal(parseInquirySalesContact({ name: 'Isla Zhang', email: 'bad', otherEmail: 'bolen7@example.test' }), null);
+  const both = { name: 'Isla Zhang', email: 'isla@example.test', otherEmail: 'bolen7@example.test' };
+  assert.deepEqual(parseStoredInquirySalesContact(JSON.stringify(both)), both);
+});
+
 test('the stored sales contact survives a round trip and ignores bad storage', () => {
   const contact = { name: 'Isla Zhang', email: 'bolen7@example.test' };
   assert.deepEqual(parseStoredInquirySalesContact(JSON.stringify(contact)), contact);

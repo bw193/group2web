@@ -110,6 +110,20 @@ const en = {
   'cp.tooShort': 'Password must be at least 8 characters',
   'cp.failed': 'Failed to change password',
 
+  // ---------- My profile ----------
+  'sidebar.profile': 'Profile',
+  'profile.title': 'My Profile',
+  'profile.name': 'Name',
+  'profile.signInEmail': 'Sign-in email',
+  'profile.jobTitle': 'Job title',
+  'profile.jobTitlePlaceholder': 'e.g. Senior Sales Representative',
+  'profile.jobTitleHint': 'If you receive website inquiries, customers see this under your name after they send one. Write it in English: every language of the website shows it as typed. Leave it empty to show no title.',
+  'profile.save': 'Save',
+  'profile.saved': 'Saved',
+  'profile.saveFailed': 'Could not save. Please try again.',
+  'profile.invalid': 'This job title can\'t be used. Please use plain text, up to 60 characters.',
+  'profile.loadFailed': 'Your profile could not be loaded. Refresh the page to try again.',
+
   // ---------- Dashboard ----------
   'dash.eyebrow': 'Overview',
   'dash.syncing': 'Syncing…',
@@ -709,6 +723,20 @@ const zh: typeof en = {
   'cp.mismatch': '两次输入的密码不一致',
   'cp.tooShort': '密码至少需要 8 个字符',
   'cp.failed': '密码修改失败',
+
+  // ---------- My profile ----------
+  'sidebar.profile': '个人资料',
+  'profile.title': '我的资料',
+  'profile.name': '姓名',
+  'profile.signInEmail': '登录邮箱',
+  'profile.jobTitle': '职位',
+  'profile.jobTitlePlaceholder': '例如：Senior Sales Representative',
+  'profile.jobTitleHint': '如果您负责接收网站询盘，客户提交询盘后会在您的姓名下方看到此职位。请用英文填写：网站所有语言版本都会按原样显示。留空则不显示职位。',
+  'profile.save': '保存',
+  'profile.saved': '已保存',
+  'profile.saveFailed': '保存失败，请重试。',
+  'profile.invalid': '该职位无法使用，请输入不超过 60 个字符的普通文字。',
+  'profile.loadFailed': '无法加载您的资料，请刷新页面重试。',
 
   // ---------- Dashboard ----------
   'dash.eyebrow': '总览',
