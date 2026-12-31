@@ -48,7 +48,7 @@ export function buildSitemapVideo(video: LocalizedVideoPost): SitemapVideo | nul
 }
 
 // Characters XML 1.0 forbids outright are dropped; markup characters escaped.
-function xmlText(value: string): string {
+export function xmlText(value: string): string {
   return value
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
     .replace(/&/g, '&amp;')

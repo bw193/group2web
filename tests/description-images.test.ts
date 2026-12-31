@@ -6,6 +6,7 @@ import {
   extractDescriptionImages,
   findDescriptionImageProblems,
   withResponsiveDescriptionImages,
+  withScrollableTables,
 } from '../src/lib/description-images';
 import { findTranslationImageProblems } from '../src/lib/products';
 import { normalizeText } from '../src/lib/similarity';
@@ -123,4 +124,23 @@ test('the product page gets lazy, responsive description photos', () => {
   const eager = `<img src="${BASE}/plain.webp" alt="x" loading="eager" decoding="sync">`;
   assert.equal(withResponsiveDescriptionImages(eager), eager);
   assert.equal(withResponsiveDescriptionImages('<p>5 > 4</p>'), '<p>5 > 4</p>');
+});
+
+test('wraps each table in a sideways-scrolling box, once', () => {
+  const table = '<table><tbody><tr><th>Glass</th><td>5 mm copper-free silver</td></tr></tbody></table>';
+  const wrapped = `<div class="article-table-wrap">${table}</div>`;
+  assert.equal(withScrollableTables(`<h2>Compare</h2>${table}<p>After</p>`), `<h2>Compare</h2>${wrapped}<p>After</p>`);
+  // Running it again, or on text that already has the box, changes nothing.
+  assert.equal(withScrollableTables(wrapped), wrapped);
+  assert.equal(withScrollableTables(`<p>A</p>${wrapped}${table}`), `<p>A</p>${wrapped}${wrapped}`);
+  assert.equal(withScrollableTables(`<div class="article-table-wrap">\n${table}</div>`), `<div class="article-table-wrap">\n${table}</div>`);
+  // Two tables each get their own box; attributes and case are kept.
+  const styled = '<TABLE style="min-width: 75px"><tr><td>A</td></tr></TABLE>';
+  assert.equal(withScrollableTables(`${table}${styled}`), `${wrapped}<div class="article-table-wrap">${styled}</div>`);
+  // A table inside a table stays with its outer table.
+  const nested = '<table><tr><td><table><tr><td>x</td></tr></table></td></tr></table>';
+  assert.equal(withScrollableTables(nested), `<div class="article-table-wrap">${nested}</div>`);
+  // No table, or a table that never closes: left as it is.
+  assert.equal(withScrollableTables('<p>No table</p>'), '<p>No table</p>');
+  assert.equal(withScrollableTables('<table><tr><td>open'), '<table><tr><td>open');
 });

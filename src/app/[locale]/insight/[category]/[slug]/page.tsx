@@ -24,10 +24,9 @@ export const revalidate = 600;
 
 /**
  * Called once per locale by the [locale] layout, so it returns this locale's
- * articles only. Hebrew articles render under /israel-insight instead.
+ * articles only.
  */
 export async function generateStaticParams({ params }: { params: { locale: string } }) {
-  if (params.locale === 'he') return [];
   return (await getArticleStaticParams(params.locale)).map(({ category, slug }) => ({
     category,
     slug,
@@ -110,5 +109,5 @@ export async function generateMetadata({
 }
 
 export default async function ArticlePage(props: ArticlePageProps) {
-  return renderArticlePage(props, { redirectHebrewSegment: true });
+  return renderArticlePage(props);
 }

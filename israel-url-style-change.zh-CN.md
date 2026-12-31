@@ -1,50 +1,47 @@
-# Hebrew Israel URL 风格变更说明
+# Hebrew URL 结构说明
 
-## 目标
+## 现状（2026 年 12 月起）
 
-为了让 Hebrew (`he`) 页面和其他语言 URL 明显区分，所有公开 Hebrew 页面现在统一使用 `israel-` 风格路径。非 Hebrew 语言保持原来的英文路径结构。
+Hebrew (`he`) 页面使用和其他语言完全相同的 URL 结构，不再使用 `israel-` 前缀。
 
-## 新 URL 规则
+- 首页：`/he`
+- About：`/he/about`
+- Contact：`/he/contact`
+- Contact thank-you：`/he/contact/thank-you`
+- Privacy / Legal notice：`/he/privacy`、`/he/legal-notice`
+- 产品列表：`/he/products`
+- 产品分类：`/he/products/<category>`
+- 产品详情：`/he/products/<category>/<slug>`
+- Insight 列表：`/he/insight`
+- Insight 分类：`/he/insight/<category>`
+- Insight 详情：`/he/insight/<category>/<slug>`
+- 视频：`/he/videos/<slug>`（一直如此）
 
-- 首页：`/he/israel-home`
-- About：`/he/israel-about`
-- Contact：`/he/israel-contact`
-- Contact thank-you：`/he/israel-contact/israel-thank-you`
-- 产品列表：`/he/israel-products`
-- 产品分类：`/he/israel-products/israel-<category>`
-- 产品详情：`/he/israel-products/israel-<category>/israel-<english-slug>`
-- Insight 列表：`/he/israel-insight`
-- Insight 分类：`/he/israel-insight/israel-<category>`
-- Insight 详情：`/he/israel-insight/israel-<category>/israel-<english-slug>`
+## Slug 规则
 
-产品和 Insight 文章现在都位于所属分类之下，分类段同样加 `israel-` 前缀。产品和文章 slug 在数据库中已带前缀，因此路径 helper 只改写分类段。产品分类段来自 `src/lib/product-categories.ts`（按分类 id 固定）。
+Hebrew 和其他语言一样：
 
-## 兼容旧 URL
+- 新的 Hebrew 翻译使用英文 slug。
+- 已有的产品翻译保留自己的 slug，英文 slug 改名时不跟着改。
+- 文章的所有语言都使用英文 slug。
+- **不要再给 Hebrew slug 加 `israel-` 前缀**（CMS、翻译脚本、手动 SQL 都一样）。
 
-旧 Hebrew 静态路径会 308 永久跳转到新路径：
+数据库里原来带前缀的 Hebrew slug（180 个产品、23 篇文章）已去掉前缀，旧 slug 写入 `product_slug_history` / `article_slug_history`。
 
-- `/he` -> `/he/israel-home`
-- `/he/about` -> `/he/israel-about`
-- `/he/contact` -> `/he/israel-contact`
-- `/he/contact/thank-you` -> `/he/israel-contact/israel-thank-you`
-- `/he/products` -> `/he/israel-products`
-- `/he/insight` -> `/he/israel-insight`
+## 旧 URL 兼容
 
-旧 Hebrew 产品和 Insight 详情路径会先按当前 slug / slug history 解析到实体，再一步跳转到新的 canonical URL，避免跳转链和重复内容。
-没有分类段的旧产品和 Insight 详情 URL（`/he/israel-products/israel-<slug>`、`/he/israel-insight/israel-<slug>`）同样一步跳转到带分类的 URL；分类段缺少 `israel-` 前缀时也会跳转到 canonical 形式。没有分类的产品保留 `/he/israel-products/israel-<slug>`。
+2026 年 6 月 29 日到 12 月，Hebrew 页面使用 `israel-` 风格路径（`/he/israel-home`、`/he/israel-products/israel-<category>/israel-<slug>` 等）。
+
+这些旧地址由 `src/middleware.ts` 一步 308 永久跳转到新地址：每个路径段去掉 `israel-` 前缀，`/he/israel-home` 跳到 `/he`。只处理第一段是旧 Hebrew 版块（`israel-home`、`israel-about`、`israel-contact`、`israel-privacy`、`israel-legal-notice`、`israel-products`、`israel-insight`）的路径；规则在 `src/lib/public-paths.ts` 的 `currentHebrewPath()`。
 
 ## 实现位置
 
-- `src/lib/public-paths.ts`：集中定义 Hebrew 路径映射和语言切换反向映射。
-- `src/lib/seo.ts`：`localizedPath()` / `localizedUrl()` 统一使用新映射。
-- `next.config.ts`：旧 Hebrew 静态页面 308 redirect。
-- `src/app/[locale]/israel-*`：新增 Hebrew 专用 alias routes。
-- 产品和 Insight 详情页：旧 `/he/products/...`、`/he/insight/...` 只负责 redirect；新 `/he/israel-products/...`、`/he/israel-insight/...` 渲染 canonical 内容。
-- Header、Footer、ProductCard、首页 CTA、表单成功页、Insight 列表等内部链接都改为使用统一路径 helper。
+- `src/lib/public-paths.ts`：所有语言共用同一套路径；`currentHebrewPath()` 负责旧地址。
+- `src/middleware.ts`：旧 `israel-` 地址的 308 跳转。
+- `src/app/[locale]/israel-*` 路由已删除，Hebrew 使用普通路由渲染。
+- `next.config.ts`：删除了旧的 `/he` → `/he/israel-home` 等跳转。
 
-## SEO 行为
-
-canonical、hreflang、sitemap、JSON-LD 和内部链接都会输出 Hebrew 的 `israel-` 路径。非 Hebrew URL 不改变。
+canonical、hreflang、sitemap、JSON-LD 和内部链接都输出新的 `/he/...` 地址。
 
 ## 验证
 

@@ -5,7 +5,8 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
   LayoutDashboard, Image, Package, FolderTree, Info, MessageSquare,
-  Users, Settings, LogOut, Menu, X, ChevronRight, KeyRound, HelpCircle, Home, Languages, Newspaper, Video
+  Users, Settings, LogOut, Menu, X, ChevronRight, KeyRound, HelpCircle, Home, Languages, Newspaper, Video,
+  UserRound
 } from 'lucide-react';
 import { useT } from '../_lib/i18n';
 import type { CmsKey } from '../_lib/translations';
@@ -142,6 +143,7 @@ export default function CMSClientLayout({ children }: { children: React.ReactNod
     users: 'sidebar.users',
     settings: 'sidebar.settings',
     'change-password': 'cp.title',
+    profile: 'profile.title',
   };
   const breadcrumb = segMap[lastSeg] ? t(segMap[lastSeg]) : lastSeg.replace(/-/g, ' ');
 
@@ -265,17 +267,25 @@ export default function CMSClientLayout({ children }: { children: React.ReactNod
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-1">
+              <div className="grid grid-cols-3 gap-1">
+                <Link
+                  href="/cms/profile"
+                  onClick={() => setSidebarOpen(false)}
+                  className="flex items-center justify-center gap-1.5 px-1.5 py-2 text-[11px] text-white/45 hover:text-white hover:bg-white/[0.04] transition-colors tracking-wide whitespace-nowrap"
+                >
+                  <UserRound size={12} strokeWidth={1.5} />
+                  {t('sidebar.profile')}
+                </Link>
                 <Link
                   href="/cms/change-password"
-                  className="flex items-center justify-center gap-2 px-3 py-2 text-[11px] text-white/45 hover:text-white hover:bg-white/[0.04] transition-colors tracking-wide"
+                  className="flex items-center justify-center gap-1.5 px-1.5 py-2 text-[11px] text-white/45 hover:text-white hover:bg-white/[0.04] transition-colors tracking-wide whitespace-nowrap"
                 >
                   <KeyRound size={12} strokeWidth={1.5} />
                   {t('sidebar.password')}
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="flex items-center justify-center gap-2 px-3 py-2 text-[11px] text-white/45 hover:text-white hover:bg-white/[0.04] transition-colors tracking-wide"
+                  className="flex items-center justify-center gap-1.5 px-1.5 py-2 text-[11px] text-white/45 hover:text-white hover:bg-white/[0.04] transition-colors tracking-wide whitespace-nowrap"
                 >
                   <LogOut size={12} strokeWidth={1.5} />
                   {t('sidebar.signOut')}

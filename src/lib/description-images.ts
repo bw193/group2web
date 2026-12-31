@@ -112,6 +112,44 @@ export function findDescriptionImageProblems(
   return problems;
 }
 
+const ANY_TAG = /<\/?([a-z][a-z0-9]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
+const LINE_TAGS = new Set([
+  'p', 'div', 'br', 'hr', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'table', 'tr', 'figure', 'figcaption', 'blockquote',
+]);
+
+/**
+ * A description as plain text, one line per paragraph, list item, table row or
+ * photo, so two versions can be compared word by word. A photo reads as
+ * [file name: description], so swapping the file shows up too.
+ */
+export function descriptionToText(html: string): string {
+  const plain = (text: string) => decodeEntities(text).replace(/\s+/g, ' ');
+  let out = '';
+  let copiedTo = 0;
+  for (const match of html.matchAll(ANY_TAG)) {
+    const index = match.index ?? 0;
+    out += plain(html.slice(copiedTo, index));
+    copiedTo = index + match[0].length;
+    const tag = match[1].toLowerCase();
+    if (tag === 'img') {
+      const attributes = readAttributes(match[2]);
+      const file = (attributes.get('src') ?? '').split('/').pop();
+      out += `\n[${file}: ${plain(attributes.get('alt') ?? '')}]\n`;
+    } else if (LINE_TAGS.has(tag)) {
+      out += '\n';
+    } else if (tag === 'td' || tag === 'th') {
+      out += ' ';
+    }
+  }
+  out += plain(html.slice(copiedTo));
+  return out
+    .split('\n')
+    .map((line) => line.replace(/ +/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
 // The description column on the product page is at most 760px wide, inside
 // the 24px (phone) to 56px (desktop) page gutters.
 const DESCRIPTION_IMAGE_SIZES = '(max-width: 824px) calc(100vw - 48px), 760px';
@@ -137,4 +175,41 @@ export function withResponsiveDescriptionImages(html: string): string {
     }
     return extra ? tag.replace(/\s*\/?>$/, `${extra}>`) : tag;
   });
+}
+
+// A wide table (several columns of words) can't shrink below its longest
+// words, so on a phone it pushed the whole page sideways: article #23 was 526px
+// wide and #8 609px on a 390px screen. Each table now sits in a box that
+// scrolls sideways on its own (`.article-table-wrap`, see globals.css).
+const TABLE_TAG = /<(\/?)table\b[^>]*>/gi;
+const TABLE_WRAP_BEFORE = /<div\b[^>]*\bclass\s*=\s*"[^"]*\barticle-table-wrap\b[^"]*"[^>]*>\s*$/i;
+
+/**
+ * Wraps every top-level `<table>` in saved rich text in
+ * `<div class="article-table-wrap">`. A table that already has the wrapper is
+ * left as it is, so running this twice changes nothing; tables inside tables
+ * stay with their outer table, and an unclosed table is left untouched.
+ */
+export function withScrollableTables(html: string): string {
+  if (!/<table\b/i.test(html)) return html;
+  let out = '';
+  let copiedTo = 0;
+  let depth = 0;
+  let start = 0;
+  for (const match of html.matchAll(TABLE_TAG)) {
+    const index = match.index ?? 0;
+    if (match[1] !== '/') {
+      if (depth === 0) start = index;
+      depth += 1;
+      continue;
+    }
+    if (depth === 0) continue;
+    depth -= 1;
+    if (depth > 0) continue;
+    const end = index + match[0].length;
+    if (TABLE_WRAP_BEFORE.test(html.slice(Math.max(copiedTo, start - 300), start))) continue;
+    out += `${html.slice(copiedTo, start)}<div class="article-table-wrap">${html.slice(start, end)}</div>`;
+    copiedTo = end;
+  }
+  return out + html.slice(copiedTo);
 }

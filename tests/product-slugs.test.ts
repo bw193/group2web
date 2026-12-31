@@ -45,14 +45,20 @@ test('resolveProductTranslationSlug uses English URLs for newly translated produ
   );
 });
 
-test('resolveProductTranslationSlug regenerates Hebrew as an Israel-prefixed English URL', () => {
+test('resolveProductTranslationSlug treats Hebrew like every other language', () => {
+  // A new Hebrew translation starts from the English slug, with no prefix.
+  assert.equal(
+    resolveProductTranslationSlug({ locale: 'he', englishSlug: 'round-backlit-led-bathroom-mirror' }),
+    'round-backlit-led-bathroom-mirror',
+  );
+  // An existing one keeps its URL when the English slug changes.
   assert.equal(
     resolveProductTranslationSlug({
       locale: 'he',
-      englishSlug: 'round-backlit-led-bathroom-mirror',
-      existingSlug: 'mrah-rhwts-led-lamqt',
+      englishSlug: 'round-backlit-led-mirror-v2',
+      existingSlug: 'round-backlit-led-bathroom-mirror',
     }),
-    'israel-round-backlit-led-bathroom-mirror',
+    'round-backlit-led-bathroom-mirror',
   );
 });
 

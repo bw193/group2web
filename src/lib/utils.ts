@@ -26,6 +26,25 @@ export function slugify(text: string): string {
     .replace(/^-|-$/g, '');
 }
 
+/**
+ * The promise's value, or undefined once `ms` have passed (`onSlow` runs then).
+ * The promise itself keeps running: await it again for its late result.
+ */
+export function settleWithin<T>(
+  promise: Promise<T>,
+  ms: number,
+  onSlow?: () => void,
+): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const slow = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => {
+      onSlow?.();
+      resolve(undefined);
+    }, ms);
+  });
+  return Promise.race([promise, slow]).finally(() => clearTimeout(timer));
+}
+
 export function formatDate(date: string): string {
   return new Date(date).toLocaleDateString('en-US', {
     year: 'numeric',

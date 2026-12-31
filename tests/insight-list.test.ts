@@ -39,11 +39,11 @@ test('only categories that hold a story get a tab, each linking to its landing p
   );
 });
 
-test('Hebrew tabs use the israel- paths', () => {
+test('Hebrew tabs use the same paths as every other language', () => {
   const tabs = categoryTabs('he', [item({ category: 'craft' })], categories, 'הכול');
   assert.deepEqual(
     tabs.map((t) => t.href),
-    ['/he/israel-insight', '/he/israel-insight/israel-craft'],
+    ['/he/insight', '/he/insight/craft'],
   );
 });
 

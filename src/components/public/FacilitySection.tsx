@@ -23,7 +23,7 @@ export default async function FacilitySection({ locale, images = [] }: Props) {
   ];
 
   const stats = [
-    { to: 50, suffix: ',000', label: t('statsLabel1') },
+    { to: 48000, suffix: '', label: t('statsLabel1') },
     { to: 200, suffix: '+', label: t('statsLabel2') },
     { to: 2, suffix: 'M', label: t('statsLabel3') },
     { to: 21, suffix: '+', label: t('statsLabel4') },

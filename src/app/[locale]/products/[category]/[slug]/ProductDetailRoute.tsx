@@ -10,12 +10,11 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { defaultLocale, locales } from '@/i18n/config';
 import { isIndexableLocalePath } from '@/lib/indexing';
 import { getProductDetailData, getProductMetadataData } from '@/lib/public-data';
-import { withResponsiveDescriptionImages } from '@/lib/description-images';
+import { withResponsiveDescriptionImages, withScrollableTables } from '@/lib/description-images';
 import { productCategorySlug } from '@/lib/product-categories';
 import { productPageJsonLd } from '@/lib/product-markup';
 import {
   productCategoryPathAfterLocale,
-  productCategorySegment,
   productInquiryPath,
   productPathAfterLocale,
 } from '@/lib/public-paths';
@@ -36,8 +35,8 @@ import ImageGallery from './ImageGallery';
  * or the page of a product that has no category and so keeps the flat one.
  *
  * Lives outside page.tsx because a page module may only export Next's own
- * names, and the Hebrew mirror and the [category] route render it too — the
- * same split as the Insight routes.
+ * names, and the [category] route renders it too — the same split as the
+ * Insight routes.
  */
 export type ProductDetailPageProps = {
   params: Promise<{ locale: string; category?: string; slug: string }>;
@@ -109,10 +108,7 @@ export async function productMetadata({ params }: ProductDetailPageProps): Promi
   }
 }
 
-export async function renderProductDetailPage(
-  { params }: ProductDetailPageProps,
-  options: { redirectHebrewSegment?: boolean } = {},
-) {
+export async function renderProductDetailPage({ params }: ProductDetailPageProps) {
   const { locale, category: categorySegment, slug } = await params;
   setRequestLocale(locale);
   const t = await getTranslations('products');
@@ -125,13 +121,11 @@ export async function renderProductDetailPage(
   const { product, translation: trans, categoryName, specs, images, related, relatedVideos } = detail;
   const categorySlug = productCategorySlug(product.categoryId);
   const productPath = productPathAfterLocale(categorySlug, trans.slug);
-  // One product, one URL. A Hebrew request on the generic route, a flat
-  // /products/<slug> for a product that has a category, or a category segment
-  // that is not this product's own in this locale's form (a moved product, a
-  // stale link, a Hebrew segment missing its israel- prefix) goes to the
-  // canonical URL in a single permanent redirect.
-  const expectedSegment = categorySlug ? productCategorySegment(locale, categorySlug) : undefined;
-  if ((options.redirectHebrewSegment && locale === 'he') || categorySegment !== expectedSegment) {
+  // One product, one URL. A flat /products/<slug> for a product that has a
+  // category, or a category segment that is not this product's own (a moved
+  // product, a stale link), goes to the canonical URL in a single permanent
+  // redirect.
+  if (categorySegment !== (categorySlug || undefined)) {
     permanentRedirect(localizedPath(locale, productPath));
   }
 
@@ -258,13 +252,13 @@ export async function renderProductDetailPage(
                     {specs.map((spec) => (
                       <div
                         key={spec.id}
-                        className="grid grid-cols-[40%_1fr] sm:grid-cols-[150px_1fr] gap-4 py-3.5"
+                        className="grid grid-cols-[minmax(0,40%)_minmax(0,1fr)] sm:grid-cols-[150px_minmax(0,1fr)] gap-4 py-3.5"
                       >
-                        <dt className="text-[12px] font-body font-semibold text-ink-mid tracking-[0.1em] uppercase pt-0.5">
+                        <dt className="min-w-0 break-words text-[12px] font-body font-semibold text-ink-mid tracking-[0.1em] uppercase pt-0.5">
                           {spec.specKey}
                         </dt>
-                        <dd className="text-[15px] font-body font-normal text-ink leading-[1.5]">
-                          {spec.specValue}
+                        <dd className="min-w-0 break-words text-[15px] font-body font-normal text-ink leading-[1.5]">
+                          {withSlashBreaks(spec.specValue)}
                         </dd>
                       </div>
                     ))}
@@ -299,7 +293,7 @@ export async function renderProductDetailPage(
                 <p className="kicker-plain mb-5">{t('detailsTitle')}</p>
                 <div
                   className="prose-content text-[16px]"
-                  dangerouslySetInnerHTML={{ __html: withResponsiveDescriptionImages(trans.fullDescription) }}
+                  dangerouslySetInnerHTML={{ __html: withResponsiveDescriptionImages(withScrollableTables(trans.fullDescription)) }}
                 />
               </div>
             </div>
@@ -362,4 +356,15 @@ export async function renderProductDetailPage(
       </section>
     </>
   );
+}
+
+/**
+ * A spec value with a line-break chance after each "/", so a list like
+ * "light/defogger/time&temperature/bluetooth" or "alluminio/argentato/argentato"
+ * wraps between its items on a phone instead of in the middle of a word. The
+ * text itself is unchanged: <wbr> adds no characters.
+ */
+function withSlashBreaks(value: string) {
+  const parts = value.split('/');
+  return parts.flatMap((part, i) => (i < parts.length - 1 ? [part, '/', <wbr key={i} />] : [part]));
 }

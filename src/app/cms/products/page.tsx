@@ -1,10 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Plus, Edit2, Trash2, Star, Search, Rocket, GitCompare } from 'lucide-react';
 import { getUploadUrl } from '@/lib/utils';
+import { useAuth } from '../_components/cms-client-layout';
+import { LastEditedBy, type LastEdit } from '../_components/ProductHistory';
 import { useT } from '../_lib/i18n';
+import { preloadProduct } from '../_lib/product-preload';
 
 interface Product {
   id: number;
@@ -24,7 +28,10 @@ interface Category {
 
 export default function ProductsListPage() {
   const { t } = useT();
+  const isAdmin = useAuth().user?.role === 'admin';
   const [products, setProducts] = useState<Product[]>([]);
+  // Null until loaded, so a failed load doesn't read as "never edited".
+  const [lastEdits, setLastEdits] = useState<Map<number, LastEdit> | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
@@ -35,6 +42,17 @@ export default function ProductsListPage() {
   useEffect(() => {
     fetchData();
   }, []);
+
+  // Only admins may see who edits products (the API checks too).
+  useEffect(() => {
+    if (!isAdmin) return;
+    fetch('/api/products/history')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((edits: LastEdit[] | null) => {
+        if (edits) setLastEdits(new Map(edits.map((edit) => [edit.productId, edit])));
+      })
+      .catch(() => {});
+  }, [isAdmin]);
 
   async function fetchData() {
     const [prodRes, catRes] = await Promise.all([
@@ -171,6 +189,7 @@ export default function ProductsListPage() {
               <th className="text-left py-3">{t('prod.col.name')}</th>
               <th className="text-left py-3">{t('prod.col.model')}</th>
               <th className="text-left py-3">{t('prod.col.featured')}</th>
+              {isAdmin && <th className="text-left py-3 px-4">{t('prod.col.lastEdited')}</th>}
               <th className="text-left py-3">{t('common.actions')}</th>
             </tr>
           </thead>
@@ -181,16 +200,23 @@ export default function ProductsListPage() {
                   <input type="checkbox" checked={selected.has(product.id)} onChange={() => toggleSelect(product.id)} />
                 </td>
                 <td className="py-2">
-                  <img src={getUploadUrl(product.imageUrl)} alt="" className="w-12 h-12 object-cover rounded" />
+                  <Image src={getUploadUrl(product.imageUrl)} alt="" width={48} height={48} className="w-12 h-12 object-cover rounded" />
                 </td>
                 <td className="py-2 font-medium">{product.name}</td>
                 <td className="py-2 text-text-secondary">{product.modelNumber || '-'}</td>
                 <td className="py-2">
                   {product.isFeatured && <Star size={16} className="text-accent-gold fill-accent-gold" />}
                 </td>
+                {isAdmin && (
+                  <td className="py-2 px-4">{lastEdits && <LastEditedBy edit={lastEdits.get(product.id)} />}</td>
+                )}
                 <td className="py-2">
                   <div className="flex gap-1">
-                    <Link href={`/cms/products/${product.id}`} className="p-2 hover:bg-gray-100 rounded">
+                    <Link
+                      href={`/cms/products/${product.id}`}
+                      onPointerEnter={() => preloadProduct(String(product.id))}
+                      className="p-2 hover:bg-gray-100 rounded"
+                    >
                       <Edit2 size={16} />
                     </Link>
                     <button onClick={() => handleDelete(product.id)} className="p-2 hover:bg-red-50 text-red-500 rounded">

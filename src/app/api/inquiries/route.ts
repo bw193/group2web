@@ -4,7 +4,21 @@ import { inquiries } from '@/lib/db/schema';
 import { desc } from 'drizzle-orm';
 import { getSession } from '@/lib/auth';
 import { z } from 'zod';
-import { distributeInquiry } from '@/lib/inquiry-distribution';
+import {
+  claimInquiryRecipient,
+  distributeInquiry,
+  isInquiryEmailConfigured,
+  type InquiryRecipient,
+} from '@/lib/inquiry-distribution';
+import { parseInquirySalesContact } from '@/lib/inquiry-sales-contact';
+import { findSalesPerson } from '@/lib/sales-team';
+import { getJobTitle } from '@/lib/user-profiles';
+import { settleWithin } from '@/lib/utils';
+
+// How long the customer's reply may wait for the salesperson pick.
+const RECIPIENT_PICK_TIME_LIMIT_MS = 3000;
+// Of that, how long it may wait for their job title after the pick.
+const JOB_TITLE_TIME_LIMIT_MS = 1000;
 
 const inquirySchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -64,9 +78,54 @@ export async function POST(request: NextRequest) {
       })
       .returning();
 
+    // Pick the salesperson now, so the thank-you page can tell the customer who
+    // has their inquiry. The email still goes out after the response, to the
+    // same pick. undefined = no pick (email off) or a failed one, which the
+    // email step retries.
+    const recipientPick: Promise<InquiryRecipient | null | undefined> = isInquiryEmailConfigured()
+      ? claimInquiryRecipient(createdInquiry.id).catch((error) => {
+          console.error(
+            `[inquiry-distribution] Inquiry ${createdInquiry.id} recipient lookup failed:`,
+            error,
+          );
+          return undefined;
+        })
+      : Promise.resolve(undefined);
+    // The thank-you page also shows the salesperson's job title (CMS: My
+    // profile). It is looked up after the pick and apart from it: a failed or
+    // slow lookup costs only the title, and the email waits for the pick alone.
+    const contactPick = recipientPick.then(async (recipient) => {
+      const salesPerson = findSalesPerson(recipient?.email);
+      const jobTitle = recipient && salesPerson
+        ? await settleWithin(
+            getJobTitle(recipient.id).catch((error) => {
+              console.error(
+                `[inquiry-distribution] Inquiry ${createdInquiry.id} job title lookup failed:`,
+                error,
+              );
+              return null;
+            }),
+            JOB_TITLE_TIME_LIMIT_MS,
+          )
+        : null;
+      return { recipient, salesPerson, jobTitle };
+    });
+    // The pick normally takes milliseconds. If it is ever slow, reply anyway:
+    // the customer must reach the thank-you page (the Ads lead conversion),
+    // which then shows its general line instead of a name.
+    const picked = await settleWithin(contactPick, RECIPIENT_PICK_TIME_LIMIT_MS, () => {
+      console.warn(
+        `[inquiry-distribution] Inquiry ${createdInquiry.id}: slow recipient lookup, replying without a name`,
+      );
+    });
+
     after(async () => {
       try {
-        const distribution = await distributeInquiry(createdInquiry, request.nextUrl.origin);
+        const distribution = await distributeInquiry(
+          createdInquiry,
+          request.nextUrl.origin,
+          await recipientPick,
+        );
         if (distribution.status === 'skipped') {
           console.warn(
             `[inquiry-distribution] Inquiry ${createdInquiry.id} skipped: ${distribution.reason}`,
@@ -79,7 +138,24 @@ export async function POST(request: NextRequest) {
       }
     });
 
-    return NextResponse.json({ message: 'Inquiry submitted successfully' }, { status: 201 });
+    // Only the customer who just sent the form gets this: the thank-you page
+    // names the salesperson, with their job title and both their addresses,
+    // chengtaimirror.com first. Someone not on the sales team list isn't named
+    // (the page shows its general line), so a personal sign-in address is never
+    // shown.
+    const salesContact = picked?.recipient && picked.salesPerson
+      ? parseInquirySalesContact({
+          name: picked.recipient.fullName,
+          title: picked.jobTitle,
+          email: picked.salesPerson.contactEmail,
+          otherEmail: picked.salesPerson.signInEmail,
+        })
+      : null;
+
+    return NextResponse.json(
+      { message: 'Inquiry submitted successfully', salesContact },
+      { status: 201 },
+    );
   } catch (error) {
     console.error('Inquiry submission error:', error);
     return NextResponse.json({ error: 'Failed to submit inquiry' }, { status: 500 });

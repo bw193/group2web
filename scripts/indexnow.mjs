@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { locales } from '../src/i18n/config.ts';
 import { isIndexableLocalePath } from '../src/lib/indexing.ts';
-import { genericPathAfterLocale, localizedPath } from '../src/lib/public-paths.ts';
+import { currentHebrewPath, localizedPath } from '../src/lib/public-paths.ts';
 
 export const SITE = 'https://chengtaimirror.com';
 export const KEY = 'e022cad706181d99f3442022430dd047';
@@ -31,9 +31,10 @@ function parseSiteUrl(value) {
 
 export function publicUrl(value) {
   const { url, locale } = parseSiteUrl(value);
-  const path = genericPathAfterLocale(locale, url.pathname.slice(locale.length + 1));
+  const path = url.pathname.slice(locale.length + 1);
+  // An old israel- Hebrew address only redirects now (middleware.ts).
   if (!isIndexableLocalePath(locale, path) || path === '/contact/thank-you' || url.pathname.endsWith('/')
-    || localizedPath(locale, path) !== url.pathname) {
+    || localizedPath(locale, path) !== url.pathname || currentHebrewPath(url.pathname)) {
     throw new Error(`Not an indexable canonical Chengtai URL: ${value}`);
   }
   return url.href;

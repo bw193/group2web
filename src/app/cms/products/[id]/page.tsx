@@ -11,6 +11,9 @@ import {
   type UsedDescription,
 } from '@/lib/description-images';
 import { useT } from '../../_lib/i18n';
+import { loadProduct } from '../../_lib/product-preload';
+import { useAuth } from '../../_components/cms-client-layout';
+import ProductHistory from '../../_components/ProductHistory';
 import RichTextEditor from '../../_components/RichTextEditor';
 import { descriptionIssueText } from '../../_components/DescriptionImageDialog';
 
@@ -56,6 +59,7 @@ export default function ProductEditPage() {
   const params = useParams();
   const id = params.id as string;
   const isNew = id === 'new';
+  const isAdmin = useAuth().user?.role === 'admin';
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(!isNew);
@@ -93,8 +97,7 @@ export default function ProductEditPage() {
       .catch(() => {});
 
     if (!isNew) {
-      fetch(`/api/products/${id}?locale=en`)
-        .then((r) => r.json())
+      loadProduct(id)
         .then((data) => {
           const enTrans = data.translations?.find((t: any) => t.locale === 'en') || data.translations?.[0];
           setForm({
@@ -577,6 +580,8 @@ export default function ProductEditPage() {
           <Link href="/cms/products" className="btn-outline">{t('common.cancel')}</Link>
         </div>
       </form>
+
+      {isAdmin && !isNew && <ProductHistory productId={id} />}
     </div>
   );
 }

@@ -365,6 +365,23 @@
 }
 
 /* ============================================================================
+   COUNT-UP — while it counts, an empty element paints the moving figure over the
+   real one (see CountUp.tsx). The real one only turns see-through: visibility or
+   display would take it away from screen readers and from the page's visible text.
+   ============================================================================ */
+
+.count-up {
+  position: relative;
+  display: inline-block;
+}
+.count-up > [data-counting]::before {
+  content: attr(data-counting);
+  position: absolute;
+  inset: 0;
+}
+.count-up > [data-counting] + span { opacity: 0; }
+
+/* ============================================================================
    NAV LINK — subtle left-anchored underline
    ============================================================================ */
 
@@ -526,6 +543,18 @@
 /* Tables (rendered from saved HTML produced by the CMS RichTextEditor) */
 .article-prose .article-table-wrap {
   margin-block: 2em;
+  overflow-x: auto;
+}
+/* A table of four or more columns keeps a readable width on a phone and
+   scrolls in its box, instead of squeezing each column to a word per line.
+   !important because the CMS editor writes its own min-width (25px a column)
+   on the table itself. */
+.article-prose .article-table-wrap table:has(tr > :nth-child(4)) {
+  min-width: 40rem !important;
+}
+/* The same scroll box for a table in a product description (none yet). */
+.prose-content .article-table-wrap {
+  margin-block: 1.5em;
   overflow-x: auto;
 }
 .article-prose table {
@@ -900,6 +929,28 @@
 }
 
 /* ============================================================================
+   TICK — inquiry thank-you page
+   The ring, then the tick, draw themselves once, like the homepage timeline's
+   icons. Both shapes use pathLength="1", so 1 is the whole line.
+   ============================================================================ */
+
+.tick-draw { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.tick-draw circle {
+  stroke-width: 1;
+  stroke-opacity: 0.55;
+  stroke-dasharray: 1;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  animation: tick-draw 0.9s 0.25s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+.tick-draw path {
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  animation: tick-draw 0.45s 0.95s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+@keyframes tick-draw { from { stroke-dashoffset: 1; } }
+
+/* ============================================================================
    RTL — direction-aware overrides for Hebrew (dir="rtl")
    Tailwind logical utilities (ms/me/ps/pe/start/end) flip automatically; these
    handle the few raw-CSS rules that hard-code a physical side.
@@ -948,6 +999,7 @@
     transform: none !important;
   }
   .workflow-draw * { animation: none !important; stroke-dashoffset: 0 !important; }
+  .tick-draw * { animation: none !important; }
   .workflow-ring,
   .workflow-line::after { animation: none !important; display: none !important; }
 }

@@ -9,3 +9,4 @@ Disallow: /*contact?product=
 
 Sitemap: https://chengtaimirror.com/sitemap.xml
 Sitemap: https://chengtaimirror.com/video-sitemap.xml
+Sitemap: https://chengtaimirror.com/image-sitemap.xml

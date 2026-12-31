@@ -227,7 +227,7 @@
     "productInterest": "Produktkategorie",
     "message": "Ihre Nachricht",
     "submit": "Anfrage Senden",
-    "success": "Vielen Dank! Ihre Anfrage wurde erfolgreich gesendet. Wir werden uns bald bei Ihnen melden.",
+    "success": "Ihre Anfrage wurde erfolgreich gesendet. Wir werden uns bald bei Ihnen melden.",
     "error": "Etwas ist schief gelaufen. Bitte versuchen Sie es später erneut.",
     "info": "Kontaktinformationen",
     "emailLabel": "E-Mail",
@@ -250,7 +250,10 @@
     "replyTime": "Wir antworten innerhalb eines Werktags.",
     "placeholderWithProduct": "Mengen, Ausführungen und Lieferzeit für {product}…",
     "placeholderGeneral": "Erzählen Sie uns von Volumen, Maßen, Zeitplänen oder erforderlichen Zertifizierungen…",
-    "clearSelectedProduct": "Ausgewähltes Produkt entfernen"
+    "clearSelectedProduct": "Ausgewähltes Produkt entfernen",
+    "salesContactLabel": "Ihre Anfrage ging an",
+    "salesFallback": "Falls Sie innerhalb eines Werktags nichts von {name} hören oder ein Anliegen haben, wenden Sie sich bitte an <link>{email}</link>.",
+    "salesFallbackGeneral": "Falls Sie innerhalb eines Werktags nichts von uns hören oder ein Anliegen haben, wenden Sie sich bitte an <link>{email}</link>."
   },
   "footer": {
     "staffPortal": "Mitarbeiterportal",

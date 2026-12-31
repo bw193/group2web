@@ -10,9 +10,9 @@ const PATHS = [
   '/contact',
   '/products',
   '/products/led-mirrors',
-  '/products/led-mirrors/israel-round-mirror',
+  '/products/led-mirrors/round-mirror',
   '/insight',
-  '/insight/sourcing/israel-lighting-guide',
+  '/insight/sourcing/lighting-guide',
   '/videos',
   '/videos/some-video',
   '/privacy',
@@ -49,15 +49,14 @@ test('the two indexing helpers never disagree', () => {
   }
 });
 
-test('every hreflang cluster lists Hebrew at its israel- address', () => {
+test('every hreflang cluster lists Hebrew at the same path as the other languages', () => {
   const expectedHebrew: Record<string, string> = {
-    '': '/he/israel-home',
-    '/about': '/he/israel-about',
-    '/products': '/he/israel-products',
-    '/products/led-mirrors': '/he/israel-products/israel-led-mirrors',
-    '/products/led-mirrors/israel-round-mirror': '/he/israel-products/israel-led-mirrors/israel-round-mirror',
-    '/insight/sourcing/israel-lighting-guide': '/he/israel-insight/israel-sourcing/israel-lighting-guide',
-    // The video library keeps the generic path in Hebrew too.
+    '': '/he',
+    '/about': '/he/about',
+    '/products': '/he/products',
+    '/products/led-mirrors': '/he/products/led-mirrors',
+    '/products/led-mirrors/round-mirror': '/he/products/led-mirrors/round-mirror',
+    '/insight/sourcing/lighting-guide': '/he/insight/sourcing/lighting-guide',
     '/videos/some-video': '/he/videos/some-video',
   };
 

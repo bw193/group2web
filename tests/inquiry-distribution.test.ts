@@ -40,8 +40,8 @@ test('inquiry recipient persistence and delivery', {
       await tx.execute(sql`set local search_path = pg_temp`);
       await tx.execute(sql`
         create temporary table users (
-          id integer primary key, email text not null, status text not null,
-          created_at timestamp not null
+          id integer primary key, email text not null, full_name text not null,
+          status text not null, created_at timestamp not null
         ) on commit drop;
         create temporary table site_settings (
           id integer primary key, key text unique not null, value text,
@@ -74,10 +74,10 @@ test('inquiry recipient persistence and delivery', {
       async function reset() {
         await tx.execute(sql`truncate pg_temp.inquiries, pg_temp.site_settings, pg_temp.users`);
         await tx.execute(sql`
-          insert into pg_temp.users (id, email, status, created_at) values
-            (1, 'first@example.test', 'approved', '2026-01-01'),
-            (2, 'second@example.test', 'approved', '2026-01-02'),
-            (3, 'third@example.test', 'approved', '2026-01-03')
+          insert into pg_temp.users (id, email, full_name, status, created_at) values
+            (1, 'first@example.test', 'First Employee', 'approved', '2026-01-01'),
+            (2, 'second@example.test', 'Second Employee', 'approved', '2026-01-02'),
+            (3, 'third@example.test', 'Third Employee', 'approved', '2026-01-03')
         `);
         await tx.insert(schema.siteSettings).values({
           id: 1,
@@ -112,7 +112,10 @@ test('inquiry recipient persistence and delivery', {
           await inquiry(2, 'bob@example.test');
           await inquiry(3, 'alice@example.TEST');
           await inquiry(4, 'carol@example.test');
-          assert.equal((await claimInquiryRecipient(1, tx))?.id, 1);
+          // The thank-you page names the salesperson, so the claim returns it.
+          assert.deepEqual(await claimInquiryRecipient(1, tx), {
+            id: 1, email: 'first@example.test', fullName: 'First Employee',
+          });
           assert.equal((await claimInquiryRecipient(2, tx))?.id, 2);
           assert.equal((await claimInquiryRecipient(3, tx))?.id, 1);
           assert.equal(await cursor(), 2);
@@ -209,6 +212,35 @@ test('inquiry recipient persistence and delivery', {
           assert.equal(await cursor(), null);
           await tx.delete(schema.siteSettings);
           assert.equal(await claimInquiryRecipient(1, tx), null);
+        });
+
+        await scenario('a salesperson picked while answering the form is emailed without a second turn', async () => {
+          const row = await inquiry(1, 'picked@example.test');
+          const claimed = await claimInquiryRecipient(1, tx);
+          assert.equal(claimed?.id, 1);
+          const oldApiKey = process.env.RESEND_API_KEY;
+          const oldFrom = process.env.INQUIRY_FROM_EMAIL;
+          process.env.RESEND_API_KEY = 'test-key';
+          process.env.INQUIRY_FROM_EMAIL = 'inquiries@example.test';
+          const requests: RequestInit[] = [];
+          const fetchMock = t.mock.method(globalThis, 'fetch', async (_url: string | URL | Request, options?: RequestInit) => {
+            requests.push(options!);
+            return new Response('{}', { status: 200 });
+          });
+          try {
+            assert.deepEqual(await distributeInquiry(row, undefined, claimed), { status: 'sent', recipientCount: 1 });
+            assert.deepEqual(JSON.parse(String(requests[0].body)).to, ['first@example.test']);
+            assert.equal(await cursor(), 1);
+            // null means the request already found nobody to send it to.
+            assert.deepEqual(await distributeInquiry(row, undefined, null), { status: 'skipped', reason: 'no_recipients' });
+            assert.equal(requests.length, 1);
+          } finally {
+            fetchMock.mock.restore();
+            if (oldApiKey === undefined) delete process.env.RESEND_API_KEY;
+            else process.env.RESEND_API_KEY = oldApiKey;
+            if (oldFrom === undefined) delete process.env.INQUIRY_FROM_EMAIL;
+            else process.env.INQUIRY_FROM_EMAIL = oldFrom;
+          }
         });
 
         await scenario('provider failure and retry send only to the saved recipient with the same key', async () => {

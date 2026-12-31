@@ -1,26 +1,51 @@
 import { locales, type Locale } from '../i18n/config.ts';
 
-export const HEBREW_PUBLIC_PATHS = {
-  home: '/israel-home',
-  about: '/israel-about',
-  contact: '/israel-contact',
-  contactThankYou: '/israel-contact/israel-thank-you',
-  privacy: '/israel-privacy',
-  legalNotice: '/israel-legal-notice',
-  products: '/israel-products',
-  insight: '/israel-insight',
-} as const;
+/**
+ * From 29 Jun to Dec 2026 every Hebrew page lived at an israel- address:
+ * /he/israel-home, /he/israel-about, /he/israel-products/israel-<category>/
+ * israel-<slug>, and so on. Hebrew now uses the same addresses as every other
+ * language, and these are the first segments of the old ones. Each stays a
+ * permanent redirect (middleware.ts), so links and index entries carry over.
+ */
+const LEGACY_HEBREW_SECTIONS = new Set([
+  'israel-home',
+  'israel-about',
+  'israel-contact',
+  'israel-privacy',
+  'israel-legal-notice',
+  'israel-products',
+  'israel-insight',
+]);
+const LEGACY_HEBREW_PREFIX = 'israel-';
 
-const HEBREW_SEGMENT_PREFIX = 'israel-';
+/**
+ * The address an old israel- Hebrew URL now lives at, or null when `pathname`
+ * is not one. Drops the prefix from every segment, so a product is still one
+ * hop: /he/israel-products/israel-led-mirrors/israel-round-mirror goes to
+ * /he/products/led-mirrors/round-mirror, and /he/israel-home to /he.
+ *
+ * Only paths whose first segment is an old Hebrew section count. A Hebrew
+ * slug that still starts with israel- under /he/products/ is left to the page,
+ * which resolves it like any other slug, so the two can never loop.
+ */
+export function currentHebrewPath(pathname: string): string | null {
+  if (!pathname.startsWith('/he/')) return null;
+  const segments = pathname.slice('/he/'.length).split('/').filter(Boolean);
+  if (!LEGACY_HEBREW_SECTIONS.has(segments[0] ?? '')) return null;
+  const current = segments.map((segment) =>
+    segment.startsWith(LEGACY_HEBREW_PREFIX) ? segment.slice(LEGACY_HEBREW_PREFIX.length) : segment,
+  );
+  if (current[0] === 'home') current.shift();
+  return current.length > 0 ? `/he/${current.join('/')}` : '/he';
+}
 
 /**
  * Insight is two levels deep: every category has a landing page at
  * /insight/<category>, and every article sits under the category it belongs
  * to at /insight/<category>/<slug>.
  *
- * Both return the GENERIC path, before the Hebrew rewrite. Hand the result to
- * localizedPath / localizedUrl / isIndexableLocalePath, which already know how
- * to turn it into the Hebrew form.
+ * Both return the path after the locale. Hand the result to localizedPath or
+ * localizedUrl for the full address.
  */
 export function insightCategoryPathAfterLocale(categoryKey: string): string {
   return `/insight/${categoryKey}`;
@@ -34,8 +59,8 @@ export function insightArticlePathAfterLocale(categoryKey: string, slug: string)
  * Products follow the same shape: /products/<category> lists one category,
  * /products/<category>/<slug> is a product in it. The category segment comes
  * from product-categories.ts. A product with no category keeps the flat
- * /products/<slug>, so it is never left without a page. Generic paths, like
- * the Insight pair above.
+ * /products/<slug>, so it is never left without a page. Paths after the
+ * locale, like the Insight pair above.
  */
 export function productCategoryPathAfterLocale(categorySlug: string): string {
   return `/products/${categorySlug}`;
@@ -45,110 +70,14 @@ export function productPathAfterLocale(categorySlug: string | null, slug: string
   return categorySlug ? `/products/${categorySlug}/${slug}` : `/products/${slug}`;
 }
 
-/**
- * Hebrew prefixes every public segment with israel- (see
- * israel-url-style-change.zh-CN.md: even /he/israel-contact/israel-thank-you),
- * so the category segment carries it too:
- * /he/israel-insight/israel-sourcing/israel-<slug> and
- * /he/israel-products/israel-led-mirrors/israel-<slug>. Article and product
- * slugs are stored already prefixed, so they pass through untouched; only the
- * category segment is rewritten here, in both directions.
- */
-function hebrewCategorySegment(categoryKey: string): string {
-  return categoryKey.startsWith(HEBREW_SEGMENT_PREFIX)
-    ? categoryKey
-    : `${HEBREW_SEGMENT_PREFIX}${categoryKey}`;
-}
-
-/**
- * The one URL segment a category key has in `locale`. Routes compare the
- * incoming segment against it and redirect when they differ, so
- * /he/israel-insight/sourcing never renders as a twin of .../israel-sourcing.
- */
-export function insightCategorySegment(locale: string, categoryKey: string): string {
-  return locale === 'he' ? hebrewCategorySegment(categoryKey) : categoryKey;
-}
-
-/** The same rule for a product category's segment. */
-export function productCategorySegment(locale: string, categorySlug: string): string {
-  return insightCategorySegment(locale, categorySlug);
-}
-
-/** The category key a route's `[category]` segment names, in any locale. */
-export function categoryKeyFromSegment(locale: string, segment: string): string {
-  if (locale !== 'he' || !segment.startsWith(HEBREW_SEGMENT_PREFIX)) return segment;
-  return segment.slice(HEBREW_SEGMENT_PREFIX.length);
-}
-
-/** Apply `map` to the first segment of `/a/b/c`, leaving the rest as is. */
-function mapFirstSegment(rest: string, map: (segment: string) => string): string {
-  const match = rest.match(/^\/([^/]+)(.*)$/);
-  return match ? `/${map(match[1])}${match[2]}` : rest;
-}
-
-function splitPathSuffix(path: string): { path: string; suffix: string } {
-  const match = path.match(/^([^?#]*)(.*)$/);
-  return {
-    path: match?.[1] ?? '',
-    suffix: match?.[2] ?? '',
-  };
-}
-
 function normalizePathAfterLocale(pathAfterLocale: string): string {
   if (!pathAfterLocale || pathAfterLocale === '/') return '';
   return pathAfterLocale.startsWith('/') ? pathAfterLocale : `/${pathAfterLocale}`;
 }
 
-export function canonicalPathAfterLocale(locale: string, pathAfterLocale: string): string {
-  const normalized = normalizePathAfterLocale(pathAfterLocale);
-  if (locale !== 'he') return normalized;
-
-  const { path, suffix } = splitPathSuffix(normalized);
-  if (path === '') return `${HEBREW_PUBLIC_PATHS.home}${suffix}`;
-  if (path === '/about') return `${HEBREW_PUBLIC_PATHS.about}${suffix}`;
-  if (path === '/contact') return `${HEBREW_PUBLIC_PATHS.contact}${suffix}`;
-  if (path === '/contact/thank-you') return `${HEBREW_PUBLIC_PATHS.contactThankYou}${suffix}`;
-  if (path === '/privacy') return `${HEBREW_PUBLIC_PATHS.privacy}${suffix}`;
-  if (path === '/legal-notice') return `${HEBREW_PUBLIC_PATHS.legalNotice}${suffix}`;
-  if (path === '/products' || path.startsWith('/products/')) {
-    const rest = mapFirstSegment(path.slice('/products'.length), hebrewCategorySegment);
-    return `${HEBREW_PUBLIC_PATHS.products}${rest}${suffix}`;
-  }
-  if (path === '/insight' || path.startsWith('/insight/')) {
-    const rest = mapFirstSegment(path.slice('/insight'.length), hebrewCategorySegment);
-    return `${HEBREW_PUBLIC_PATHS.insight}${rest}${suffix}`;
-  }
-  return normalized;
-}
-
-export function genericPathAfterLocale(locale: string, pathAfterLocale: string): string {
-  const normalized = normalizePathAfterLocale(pathAfterLocale);
-  if (locale !== 'he') return normalized;
-
-  const { path, suffix } = splitPathSuffix(normalized);
-  if (path === HEBREW_PUBLIC_PATHS.home) return suffix ? `/${suffix}` : '';
-  if (path === HEBREW_PUBLIC_PATHS.about) return `/about${suffix}`;
-  if (path === HEBREW_PUBLIC_PATHS.contact) return `/contact${suffix}`;
-  if (path === HEBREW_PUBLIC_PATHS.contactThankYou) return `/contact/thank-you${suffix}`;
-  if (path === HEBREW_PUBLIC_PATHS.privacy) return `/privacy${suffix}`;
-  if (path === HEBREW_PUBLIC_PATHS.legalNotice) return `/legal-notice${suffix}`;
-  if (path === HEBREW_PUBLIC_PATHS.products || path.startsWith(`${HEBREW_PUBLIC_PATHS.products}/`)) {
-    const rest = mapFirstSegment(path.slice(HEBREW_PUBLIC_PATHS.products.length), (segment) =>
-      categoryKeyFromSegment('he', segment),
-    );
-    return `/products${rest}${suffix}`;
-  }
-  if (path === HEBREW_PUBLIC_PATHS.insight || path.startsWith(`${HEBREW_PUBLIC_PATHS.insight}/`)) {
-    const rest = mapFirstSegment(path.slice(HEBREW_PUBLIC_PATHS.insight.length), (segment) =>
-      categoryKeyFromSegment('he', segment),
-    );
-    return `/insight${rest}${suffix}`;
-  }
-  return normalized;
-}
-
+/** The public path of a page: the locale, then the same path in every language. */
 export function localizedPath(locale: string, pathAfterLocale: string): string {
-  return `/${locale}${canonicalPathAfterLocale(locale, pathAfterLocale)}`;
+  return `/${locale}${normalizePathAfterLocale(pathAfterLocale)}`;
 }
 
 /**
@@ -181,6 +110,5 @@ export function localizedPathFromPathname(pathname: string, targetLocale: Locale
   const segments = pathname.split('/');
   const currentLocale = (locales as readonly string[]).includes(segments[1]) ? segments[1] : null;
   const pathAfterLocale = currentLocale ? `/${segments.slice(2).join('/')}` : pathname;
-  const generic = genericPathAfterLocale(currentLocale ?? targetLocale, pathAfterLocale);
-  return localizedPath(targetLocale, generic);
+  return localizedPath(targetLocale, pathAfterLocale);
 }

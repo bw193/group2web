@@ -6,6 +6,10 @@ import { ArrowRight, AlertCircle, ChevronDown, X } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { sendGAEvent } from '@next/third-parties/google';
 import { inquiryProductFromUrl, localizedPath } from '@/lib/public-paths';
+import {
+  parseInquirySalesContact,
+  rememberInquirySalesContact,
+} from '@/lib/inquiry-sales-contact';
 
 interface Category {
   id: number;
@@ -104,6 +108,14 @@ export default function InquiryForm({ categories }: { categories: Category[] }) 
         }),
       });
       if (res.ok) {
+        // The reply names the salesperson who got the inquiry; the thank-you
+        // page shows them, or a general line when there is no one to name.
+        const body: unknown = await res.json().catch(() => null);
+        rememberInquirySalesContact(
+          parseInquirySalesContact(
+            body && typeof body === 'object' ? (body as { salesContact?: unknown }).salesContact : null,
+          ),
+        );
         // Fire the GA4 / Google Ads lead-conversion event, then send the user to
         // the dedicated thank-you URL (the Ads "Submit lead form" destination and
         // a clean confirmation). Soft SPA nav — GA4 still tracks the pageview.

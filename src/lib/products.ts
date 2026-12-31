@@ -1,4 +1,5 @@
-import { and, eq, like, ne, type SQL } from 'drizzle-orm';
+import { and, eq, like, ne, sql, type SQL } from 'drizzle-orm';
+import type { DB } from './db';
 import { productSlugHistory, productTranslations } from './db/schema';
 import {
   extractDescriptionImages,
@@ -6,10 +7,19 @@ import {
   type DescriptionImageProblem,
   type UsedDescription,
 } from './description-images';
-import { slugForLocaleFromEnglish } from './localized-slugs';
 import { slugify } from './utils';
 
 export const PRODUCT_SLUG_SOURCE_LOCALE = 'en';
+
+/**
+ * Names the signed-in account as the one making this transaction's product
+ * changes. The triggers that record the edit history read it as the transaction
+ * commits (drizzle/20261224021333_product_history.sql); without it, a change is
+ * recorded as a script's.
+ */
+export async function setProductEditor(tx: Pick<DB, 'execute'>, userId: number): Promise<void> {
+  await tx.execute(sql`select set_config('app.editor_id', ${String(userId)}, true)`);
+}
 
 /**
  * The descriptions on photos in other products' full descriptions for
@@ -68,14 +78,17 @@ export async function findTranslationImageProblems(
   return null;
 }
 
+/**
+ * The slug a product translation is saved with. English sets it. Every other
+ * language, Hebrew included, keeps the slug it already has, so its URL never
+ * changes under it, and a new translation starts from the English slug.
+ */
 export function resolveProductTranslationSlug(args: {
   locale: string;
   englishSlug: string;
   existingSlug?: string | null;
 }): string {
   if (args.locale === PRODUCT_SLUG_SOURCE_LOCALE) return args.englishSlug;
-  const generatedSlug = slugForLocaleFromEnglish(args.locale, args.englishSlug);
-  if (generatedSlug !== args.englishSlug) return generatedSlug;
   return args.existingSlug || args.englishSlug;
 }
 
