@@ -1,12 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import { Facebook, Instagram } from 'lucide-react';
 import TrackedContactLink from '@/components/public/TrackedContactLink';
 import { localizedPath } from '@/lib/public-paths';
-import { SOCIAL_PROFILES, pageCopy } from '@/lib/seo';
+import { SOCIAL_PROFILES } from '@/lib/seo';
 
 const SOCIAL_ICONS = { instagram: Instagram, facebook: Facebook } as const;
 
@@ -19,19 +18,8 @@ export default function Footer() {
   const brandName = locale === 'he' ? 'מראות Chengtai' : 'Chengtai Mirror';
   const companyDisplayName = locale === 'he' ? 'Jiaxing Chengtai מראות בע״מ' : 'Jiaxing Chengtai Mirror Co., Ltd';
 
-  // The headline states what the company is, in each locale's words. On the
-  // homepage it is the page's H1: the hero is image-led, and a visible
-  // heading down here replaces the old sr-only one (hidden keyword text).
-  // Every other page has its own H1, so there it stays an H2.
-  // Set in upright Bodoni Moda at 24/30px: in the big Cormorant display size
-  // the slogan read like an ad. Bodoni has no Hebrew glyphs, so Hebrew keeps
-  // the locale's display face.
+  // Bodoni has no Hebrew glyphs, so Hebrew keeps the locale's display face.
   const headlineFont = locale === 'he' ? 'font-display' : 'font-accent';
-  const pathname = usePathname();
-  const isHome = pathname === `/${locale}` || pathname === localizedPath(locale, '');
-  const Headline = isHome ? 'h1' : 'h2';
-  const homeCopy = pageCopy(locale, 'home');
-  const headline = homeCopy.h1 ?? homeCopy.title;
 
   const socials = SOCIAL_PROFILES.filter((p) => p.url).map((p) => ({
     ...p,
@@ -40,29 +28,28 @@ export default function Footer() {
 
   return (
     <footer className="bg-ink text-cream/85">
-      {/* Only the homepage H1 is eligible for snippets; keep other footer text excluded. */}
-      <div className="container-wide pt-24 pb-10" data-nosnippet={isHome ? undefined : ''}>
+      <div className="container-wide pt-24 pb-10" data-nosnippet="">
         {/* Wordmark row */}
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-10 pb-14 border-b border-cream/15">
           <div>
             <p className="font-body text-[13px] font-semibold tracking-[0.16em] uppercase text-bronze-light mb-4">
-              <span data-nosnippet="">{companyDisplayName}</span>
+              {companyDisplayName}
             </p>
-            <Headline className={`${headlineFont} text-[24px] md:text-[30px] font-normal leading-[1.15] tracking-normal text-cream`}>
-              {headline}
-            </Headline>
+            <p className={`${headlineFont} text-[24px] md:text-[30px] font-normal leading-[1.15] tracking-normal text-cream`}>
+              {t('slogan')}
+            </p>
           </div>
           <Link
             href={localizedPath(locale, '/contact')}
             className="group inline-flex items-center gap-3 self-start md:self-end bg-cream text-ink px-8 h-12 text-[12px] font-body font-semibold tracking-[0.16em] uppercase hover:bg-bronze-light transition-colors"
           >
-            <span data-nosnippet="">{t('startInquiry')}</span>
-            <span data-nosnippet="" className="transition-transform duration-500 group-hover:translate-x-1 rtl:-scale-x-100">→</span>
+            {t('startInquiry')}
+            <span className="transition-transform duration-500 group-hover:translate-x-1 rtl:-scale-x-100">→</span>
           </Link>
         </div>
 
         {/* Info grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8 pt-14" data-nosnippet="">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8 pt-14">
           {/* Since — first column */}
           <div className="md:text-start">
             <p className="text-[13px] font-body font-semibold tracking-[0.16em] uppercase text-bronze-light mb-5">
@@ -155,7 +142,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom rule */}
-        <div className="border-t border-cream/15 mt-16 pt-8 flex flex-col md:flex-row justify-between items-center gap-4" data-nosnippet="">
+        <div className="border-t border-cream/15 mt-16 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="flex flex-col md:flex-row items-center gap-x-8 gap-y-3 text-[13px] font-body font-normal text-cream/70">
             <p>{t('copyright', { year })}</p>
             <div className="flex items-center gap-6">

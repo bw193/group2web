@@ -65,21 +65,21 @@ export default function FeaturedProductsSection({
 
   return (
     <section className="bg-cream border-b border-warm-border">
-      <div className="container-wide py-10 md:py-24">
+      <div className="container-wide pt-7 pb-10 md:pt-12 md:pb-24">
         {/* Header — heading, tabs, and CTA grouped as one cluster */}
-        <div className="flex flex-col items-center text-center mb-8 md:mb-14">
-          <h2 className="font-display text-3xl md:text-4xl lg:text-5xl font-normal text-ink tracking-[-0.02em] leading-[1.05]" data-reveal>
+        <div className="flex flex-col items-center text-center mb-6 md:mb-14">
+          <h2 className="font-display text-[26px] md:text-4xl lg:text-5xl font-normal text-ink tracking-[-0.02em] leading-[1.05]" data-reveal>
             {t('featuredProducts')}
           </h2>
 
           {tabs.length > 1 && (
             <div
-              className="mt-8"
+              className="mt-4 max-w-full md:mt-8"
               role="tablist"
               aria-label={t('productCategoriesLabel')}
               data-reveal
             >
-              <div className="flex justify-center flex-wrap gap-x-10 gap-y-3 md:gap-x-16 lg:gap-x-20 overflow-x-auto no-scrollbar -mx-1 px-1">
+              <div className="flex justify-center flex-wrap gap-x-5 gap-y-1 md:gap-x-12 md:gap-y-3 xl:gap-x-20">
                 {tabs.map((tab) => {
                   const active = tab.id === activeId;
                   return (
@@ -88,14 +88,14 @@ export default function FeaturedProductsSection({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setActiveId(tab.id)}
-                      className={`relative whitespace-nowrap pb-2 text-[13px] font-body font-semibold tracking-[0.12em] uppercase transition-colors duration-300 ${
+                      className={`relative min-h-9 py-1 text-[13px] font-body font-medium md:font-semibold md:tracking-[0.12em] md:uppercase md:pb-2 transition-colors duration-300 ${
                         active ? 'text-ink' : 'text-ink-mid hover:text-ink'
                       }`}
                     >
                       {tab.label}
                       <span
-                        className={`absolute start-0 bottom-0 h-0.5 bg-bronze transition-all duration-500 ease-out ${
-                          active ? 'w-full' : 'w-0'
+                        className={`absolute inset-x-0 bottom-0 h-0.5 origin-left rtl:origin-right bg-bronze motion-safe:transition-transform duration-500 ease-out ${
+                          active ? 'scale-x-100' : 'scale-x-0'
                         }`}
                       />
                     </button>
@@ -105,13 +105,13 @@ export default function FeaturedProductsSection({
             </div>
           )}
 
-          <div className="mt-8" data-reveal>
+          <div className="mt-5 md:mt-8" data-reveal>
             <Link
               href={localizedPath(locale, '/products')}
-              className="btn-primary group"
+              className="home-catalog-link btn-primary group"
             >
               {t('viewAll')}
-              <ArrowRight size={14} strokeWidth={1.75} className="ms-3 transition-transform duration-500 group-hover:translate-x-1 rtl:-scale-x-100" />
+              <ArrowRight size={14} strokeWidth={1.75} className="ms-3 motion-safe:transition-transform duration-500 motion-safe:ltr:group-hover:translate-x-1 motion-safe:rtl:group-hover:-translate-x-1 rtl:-scale-x-100" />
             </Link>
           </div>
         </div>
@@ -124,7 +124,7 @@ export default function FeaturedProductsSection({
         ) : (
           <div
             key={activeId}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-24 md:gap-x-10 md:gap-y-28 animate-fade-up"
+            className="home-featured-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-24 md:gap-x-10 md:gap-y-28 animate-fade-up"
           >
             {filtered.map((product, i) => (
               <ProductCard key={product.id} index={i} hideDescription {...product} />

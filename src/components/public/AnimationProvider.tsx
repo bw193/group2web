@@ -7,9 +7,12 @@ export default function AnimationProvider() {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
+          const repeat = entry.target.hasAttribute('data-reveal-repeat');
           if (entry.isIntersecting) {
             entry.target.classList.add('revealed');
-            observer.unobserve(entry.target);
+            if (!repeat) observer.unobserve(entry.target);
+          } else if (repeat) {
+            entry.target.classList.remove('revealed');
           }
         });
       },

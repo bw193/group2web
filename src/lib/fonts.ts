@@ -16,7 +16,7 @@ export const fontBody = Outfit({
   variable: '--font-body',
 });
 
-// Footer slogan only (the homepage H1, Footer.tsx). Upright Bodoni Moda with
+// Footer slogan only (Footer.tsx). Upright Bodoni Moda with
 // its optical-size axis, so the 24–30px line gets display contrast (thin
 // hairlines), as in the approved preview. `preload: false`: it sits far below
 // the fold and shouldn't compete with the LCP image; the @font-face rule still

@@ -1,11 +1,16 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react';
 import { getUploadUrl } from '@/lib/utils';
 import MagneticLink from './MagneticLink';
+
+const controlClass = 'banner-control grid size-11 place-items-center rounded-full hover:bg-warm-gray focus-visible:outline-bronze motion-safe:transition-colors';
+const bannerSizes = '(min-width: 1680px) 1680px, 100vw';
+const frameRatio = 12 / 5;
+const reducedMotion = '(prefers-reduced-motion: reduce)';
 
 interface BannerSlide {
   id: number;
@@ -27,31 +32,58 @@ interface HeroBannerProps {
 export default function HeroBanner({ slides, fallbackTitle, fallbackSubtitle, fallbackCta, fallbackHref = '/en/contact' }: HeroBannerProps) {
   const t = useTranslations('home');
   const [current, setCurrent] = useState(0);
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [timerKey, setTimerKey] = useState(0);
+  const [paused, setPaused] = useState(true);
+  const [pageHidden, setPageHidden] = useState(false);
   const [ratios, setRatios] = useState<Record<number, number>>({});
-
+  const frame = useRef<HTMLDivElement>(null);
   const hasSlides = slides.length > 0;
 
-  const goTo = useCallback((index: number) => {
-    if (isTransitioning) return;
-    setIsTransitioning(true);
-    setCurrent(index);
-    setTimeout(() => setIsTransitioning(false), 800);
-  }, [isTransitioning]);
-
-  const next = useCallback(() => {
-    if (hasSlides) goTo((current + 1) % slides.length);
-  }, [hasSlides, current, slides.length, goTo]);
-
-  const prev = useCallback(() => {
-    if (hasSlides) goTo((current - 1 + slides.length) % slides.length);
-  }, [hasSlides, current, slides.length, goTo]);
-
   useEffect(() => {
-    if (!hasSlides) return;
-    const timer = setInterval(next, 7000);
-    return () => clearInterval(timer);
-  }, [next, hasSlides]);
+    const motion = window.matchMedia(reducedMotion);
+    const respectMotion = () => {
+      setPaused(motion.matches);
+      if (motion.matches) frame.current?.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    };
+    const syncVisibility = () => setPageHidden(document.hidden);
+    respectMotion();
+    syncVisibility();
+    motion.addEventListener('change', respectMotion);
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      motion.removeEventListener('change', respectMotion);
+      document.removeEventListener('visibilitychange', syncVisibility);
+    };
+  }, []);
+
+  function goTo(index: number, manual = true) {
+    // Restart the clock even on a reselected slide. Navigation never changes
+    // the visitor's play/pause choice or overrides reduced motion.
+    if (manual) setTimerKey(key => key + 1);
+    const next = (index + slides.length) % slides.length;
+    if (next === current) return;
+
+    // A reverse CSS transition can finish early, exposing the background
+    // when another slide is still fading. Restart every visible layer on
+    // one clock, preserving the exact blend at the moment of the click.
+    if (frame.current && !window.matchMedia(reducedMotion).matches) {
+      const layers = Array.from(frame.current.children);
+      const weights = layers.map(layer => Number(getComputedStyle(layer).opacity));
+      const interrupted = weights.some(weight => weight > 0 && weight < 1);
+      const timing = {
+        duration: interrupted ? 720 : manual ? 900 : 1250,
+        easing: 'cubic-bezier(.38,0,.32,1)',
+      };
+      layers.forEach((layer, i) => {
+        layer.getAnimations().forEach(a => a.cancel());
+        const end = i === next ? 1 : 0;
+        if (weights[i] !== end) {
+          layer.animate([{ opacity: weights[i] }, { opacity: end }], timing);
+        }
+      });
+    }
+    setCurrent(next);
+  }
 
   // Fallback when no slides — render an elegant animated canvas with text
   if (!hasSlides) {
@@ -90,102 +122,107 @@ export default function HeroBanner({ slides, fallbackTitle, fallbackSubtitle, fa
     );
   }
 
-  // One height for every slide: the tallest artwork's (the narrowest ratio).
-  // Resizing per slide moved the whole page up and down every 7s. Shorter
-  // artwork shows in full, centered over a blurred copy of itself.
-  const loadedRatios = Object.values(ratios);
-  const frameRatio = loadedRatios.length ? Math.min(...loadedRatios) : undefined;
-
+  // The fixed header has a 1px border in addition to the space reserved by <main>.
   return (
-    <section
-      className="relative aspect-[var(--banner-ratio,12/5)] transition-[aspect-ratio] duration-[1.2s] ease-out-expo overflow-hidden bg-ink"
-      style={frameRatio ? ({ ['--banner-ratio' as never]: String(frameRatio) }) : undefined}
-    >
-      {/* Background Images — stacked cross-fade layers.
-          Only slide 0 gets `priority` so it remains the LCP candidate;
-          other slides fetch normally but stay mounted so transitions are instant. */}
-      {slides.map((s, i) => {
-        const src = getUploadUrl(s.imageUrl);
-        const shorterThanFrame = !!frameRatio && ratios[s.id] > frameRatio + 0.005;
-        return (
-          <div
-            key={s.id}
-            aria-hidden={i !== current}
-            className={`absolute inset-0 transition-opacity duration-[1.2s] ease-out-expo ${
-              i === current ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            {shorterThanFrame && (
+    <section className="pt-px">
+      {/* Reserve the same frame before and after image decoding. A transparent,
+          isolated stack lets the two slide opacities add up without a white flash. */}
+      <div
+        ref={frame}
+        className="relative isolate mx-auto max-w-[1680px] overflow-hidden"
+        style={{ aspectRatio: frameRatio }}
+      >
+        {/* Background Images — stacked cross-fade layers.
+            Only slide 0 gets `priority` so it remains the LCP candidate;
+            other slides fetch normally but stay mounted so transitions are instant. */}
+        {slides.map((s, i) => {
+          const src = getUploadUrl(s.imageUrl);
+          const needsBackdrop = Math.abs(ratios[s.id] - frameRatio) > 0.005;
+          return (
+            <div
+              key={s.id}
+              aria-hidden={i !== current}
+              className={`banner-slide absolute inset-0 ${
+                i === current ? 'opacity-100' : 'opacity-0'
+              }`}
+            >
+              {needsBackdrop && (
+                <Image
+                  src={src}
+                  alt=""
+                  fill
+                  sizes={bannerSizes}
+                  quality={85}
+                  className="object-cover scale-110 blur-2xl"
+                />
+              )}
               <Image
                 src={src}
-                alt=""
+                alt={s.title ?? ''}
                 fill
-                sizes="100vw"
+                priority={i === 0}
+                sizes={bannerSizes}
                 quality={85}
-                className="object-cover scale-110 blur-2xl"
+                className="object-contain"
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.naturalWidth || !img.naturalHeight) return;
+                  const ratio = img.naturalWidth / img.naturalHeight;
+                  setRatios(r => r[s.id] === ratio ? r : { ...r, [s.id]: ratio });
+                }}
               />
-            )}
-            <Image
-              src={src}
-              alt=""
-              fill
-              priority={i === 0}
-              sizes="100vw"
-              quality={85}
-              className={shorterThanFrame ? 'object-contain' : 'object-cover'}
-              onLoad={(e) => {
-                const img = e.currentTarget;
-                if (!img.naturalWidth || !img.naturalHeight) return;
-                setRatios((r) =>
-                  r[s.id] ? r : { ...r, [s.id]: img.naturalWidth / img.naturalHeight }
-                );
-              }}
-            />
-          </div>
-        );
-      })}
+            </div>
+          );
+        })}
+      </div>
 
-      {/* Navigation */}
+      {/* The artwork includes captions all the way to the lower edge. */}
       {slides.length > 1 && (
-        <div className="absolute bottom-6 md:bottom-8 left-0 right-0">
-          <div className="container-wide flex items-center justify-between">
-            {/* Progress lines */}
-            <div className="flex items-center gap-3">
-              {slides.map((_, i) => (
+        <div className="flex items-center justify-center gap-1 bg-cream pt-1 text-ink md:pt-2">
+          <button type="button" className={controlClass} aria-label={t('previousSlide')} onClick={() => goTo(current - 1)}>
+            <ArrowLeft size={18} strokeWidth={1.5} className="rtl:rotate-180" />
+          </button>
+          <div className="flex items-center gap-3 font-body text-xs tabular-nums">
+            <span aria-hidden className="overflow-hidden">
+              <span key={current} className="banner-number block">{String(current + 1).padStart(2, '0')}</span>
+            </span>
+            <div className="flex w-28 md:w-36">
+              {slides.map((slide, i) => (
                 <button
-                  key={i}
+                  type="button"
+                  key={slide.id}
                   onClick={() => goTo(i)}
-                  className="group relative h-8 flex items-center"
+                  className="group flex h-11 flex-1 items-center px-0.5 focus-visible:outline-bronze"
                   aria-label={t('goToSlide', { number: i + 1 })}
+                  aria-current={i === current ? 'true' : undefined}
                 >
-                  <div className={`h-px transition-all duration-700 ease-out-expo ${
-                    i === current ? 'w-12 bg-cream' : 'w-6 bg-cream/30 group-hover:bg-cream/60'
-                  }`} />
+                  <span className={`h-[3px] w-full motion-safe:transition-colors ${i === current ? 'bg-bronze-light' : 'bg-warm-border group-hover:bg-bronze-light'}`}>
+                    {/* The progress animation is the clock, so pause/resume keeps the remaining time. */}
+                    {i === current && (
+                      <span
+                        key={timerKey}
+                        className="banner-progress block h-full origin-left bg-[#886640] rtl:origin-right"
+                        style={{ animationPlayState: paused || pageHidden ? 'paused' : 'running' }}
+                        onAnimationEnd={() => goTo(current + 1, false)}
+                      />
+                    )}
+                  </span>
                 </button>
               ))}
-              <span className="text-cream/40 text-xs font-body ms-3 tracking-widest">
-                {String(current + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-              </span>
             </div>
-
-            {/* Arrow controls */}
-            <div className="flex gap-2">
-              <button
-                onClick={prev}
-                className="w-10 h-10 flex items-center justify-center border border-cream/20 text-cream/60 hover:border-cream/50 hover:text-cream transition-all duration-300"
-                aria-label={t('previousSlide')}
-              >
-                <ArrowLeft size={16} />
-              </button>
-              <button
-                onClick={next}
-                className="w-10 h-10 flex items-center justify-center border border-cream/20 text-cream/60 hover:border-cream/50 hover:text-cream transition-all duration-300"
-                aria-label={t('nextSlide')}
-              >
-                <ArrowRight size={16} />
-              </button>
-            </div>
+            <span aria-hidden className="text-ink-mid">{String(slides.length).padStart(2, '0')}</span>
           </div>
+          <button type="button" className={controlClass} aria-label={t('nextSlide')} onClick={() => goTo(current + 1)}>
+            <ArrowRight size={18} strokeWidth={1.5} className="rtl:rotate-180" />
+          </button>
+          <button
+            type="button"
+            className={controlClass}
+            aria-label={paused ? t('playSlideshow') : t('pauseSlideshow')}
+            onClick={() => setPaused(value => !value)}
+          >
+            {paused ? <Play size={14} /> : <Pause size={14} />}
+          </button>
         </div>
       )}
     </section>

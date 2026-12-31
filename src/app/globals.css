@@ -170,6 +170,200 @@
   transition-delay: calc(var(--reveal-index, 0) * 100ms);
 }
 
+/* Homepage. The progress bar is the slide clock. It starts paused until
+   the user's motion preference is known. */
+.banner-progress {
+  animation: banner-elapsed 7s linear both;
+}
+@keyframes banner-elapsed {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.home-benefits {
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+  border-top: 1px solid #ddd3c5;
+  text-align: start;
+}
+.home-benefits li {
+  position: relative;
+  border-bottom: 1px solid #ddd3c5;
+}
+.home-benefits button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 1rem;
+  min-height: 3.25rem;
+  padding-block: .7rem;
+  text-align: start;
+  font-size: clamp(1.375rem, 2.05vw, 1.875rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+.home-benefits button:focus-visible {
+  outline: 2px solid #896744;
+  outline-offset: 3px;
+}
+@media (min-width: 1024px) {
+  .home-benefits button { min-height: clamp(4rem, 5.6vw, 5rem); }
+}
+.benefit-toggle {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 1px solid #cdbda6;
+  border-radius: 50%;
+  color: #7c5e40;
+}
+.benefit-toggle::before,
+.benefit-toggle::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 1.5px;
+  background: currentColor;
+}
+.benefit-toggle::after { transform: rotate(90deg); }
+.home-benefits button[aria-expanded="true"] .benefit-toggle::after { transform: rotate(0); }
+.home-benefits button:is(:focus-visible, [aria-expanded="true"]) .benefit-toggle {
+  border-color: theme('colors.ink.DEFAULT');
+  color: theme('colors.cream');
+  background: theme('colors.ink.DEFAULT');
+}
+@media (hover: hover) {
+  .home-benefits button:hover .benefit-toggle {
+    border-color: theme('colors.bronze.DEFAULT');
+    color: theme('colors.cream');
+    background: #896744;
+  }
+}
+.benefit-detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.benefit-detail[aria-hidden="false"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.factory-window img { filter: grayscale(.65) sepia(.3); }
+.home-factory-link:is(:hover, :focus-visible) .factory-window img {
+  filter: none;
+  transform: scale(1.08);
+}
+
+.home-intro::after,
+.factory-label::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 1px;
+  background: theme('colors.warm-border');
+}
+@media (max-width: 1023px) {
+  .home-intro::after { display: none; }
+}
+.factory-label::after {
+  background: theme('colors.bronze.DEFAULT');
+  transform-origin: left;
+}
+[dir="rtl"] .factory-label::after { transform-origin: right; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Add the two complementary alpha values inside the isolated frame. */
+  .banner-slide {
+    mix-blend-mode: plus-lighter;
+  }
+  .banner-number { animation: banner-digit 540ms cubic-bezier(.25,.1,.25,1); }
+  .banner-control svg { transition: scale 320ms ease; }
+  .banner-control:is(:hover, :focus-visible) svg { scale: 1.09; }
+  .banner-control:active svg { scale: .95; }
+
+  /* The initial pose exists before hydration. Transitions reverse smoothly
+     if the viewer scrolls away and back during the entrance. */
+  .home-intro {
+    --settle: cubic-bezier(.22,.61,.3,1);
+  }
+  .home-intro > :is(.home-benefits, div) {
+    transition: opacity 850ms ease, transform 1050ms var(--settle);
+  }
+  .home-intro.revealed > .home-benefits { transition-delay: 90ms; }
+  .benefit-toggle { transition: background-color 300ms, color 300ms, border-color 300ms; }
+  .benefit-toggle::after { transition: transform 420ms var(--settle); }
+  .benefit-detail { transition: grid-template-rows 420ms var(--settle), opacity 250ms ease; }
+  .benefit-detail[aria-hidden="false"] { transition: grid-template-rows 420ms var(--settle), opacity 350ms ease 80ms; }
+  .factory-window img { transition: transform 600ms var(--settle), filter 500ms ease; }
+  .home-intro::after,
+  .factory-label::after {
+    transition: transform 900ms var(--settle), background-color 400ms ease;
+  }
+  @media (scripting: enabled) {
+    .home-intro:not(.revealed) > :is(.home-benefits, div) {
+      opacity: .72;
+      transform: translateY(7px);
+    }
+    .home-intro:not(.revealed)::after,
+    .home-intro:not(.revealed) .factory-label::after {
+      transform: scaleX(0);
+    }
+  }
+  .home-factory-link:is(:hover, :focus-visible) .factory-label::after {
+    transform: scaleX(.75);
+    background: currentColor;
+  }
+
+  /* Only the glint moves. The ink stays opaque and the light band is
+     darker than the cream background, so it only shows on the lettering. */
+  @supports (mix-blend-mode: lighten) {
+    @media (forced-colors: none) {
+      .home-intro h1 {
+        position: relative;
+        isolation: isolate;
+        overflow: clip;
+        padding-block: .1em;
+        margin-block: -.1em;
+        background-color: theme('colors.cream');
+      }
+      .home-intro.revealed h1::after {
+        content: '';
+        position: absolute;
+        pointer-events: none;
+        inset: 0 auto 0 0;
+        width: 55%;
+        background: linear-gradient(106deg, transparent 6%, #93673638 28%, #ac8455ed 50%, #93673638 72%, transparent 94%);
+        mix-blend-mode: lighten;
+        animation: home-reflection 2400ms cubic-bezier(.35,.16,.37,.95) 100ms both;
+      }
+      [dir="rtl"] .home-intro.revealed h1::after { animation-direction: reverse; }
+    }
+  }
+
+  .home-catalog-link {
+    background-image: linear-gradient(110deg, transparent 39%, #e4c39838 50%, transparent 61%);
+    background-size: 300% 100%;
+    background-position: 100% center;
+    transition: background-position 850ms cubic-bezier(.26,.1,.25,1), background-color 350ms ease;
+  }
+  .home-catalog-link:is(:hover, :focus-visible) { background-position: 0 center; }
+  [dir="rtl"] .home-catalog-link { background-position: 0 center; }
+  [dir="rtl"] .home-catalog-link:is(:hover, :focus-visible) { background-position: 100% center; }
+}
+@keyframes banner-digit {
+  from { opacity: 0; transform: translateY(45%); }
+}
+@keyframes home-reflection {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(195%); }
+}
+
 /* ============================================================================
    NAV LINK — subtle left-anchored underline
    ============================================================================ */
@@ -398,6 +592,16 @@
 .animate-fade-up > *:nth-child(6)  { animation-delay: 300ms; }
 .animate-fade-up > *:nth-child(7)  { animation-delay: 360ms; }
 .animate-fade-up > *:nth-child(8)  { animation-delay: 420ms; }
+
+/* Animate the cards once on filtering, without also moving their container. */
+.home-featured-grid.animate-fade-up { animation: none; }
+.home-featured-grid.animate-fade-up > * {
+  animation-duration: 580ms;
+  animation-timing-function: cubic-bezier(.24,.58,.3,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-featured-grid.animate-fade-up > * { animation: none; }
+}
 
 /* ============================================================================
    COUNT-UP

@@ -1,6 +1,9 @@
 ﻿import type { Metadata } from 'next';
+import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import HeroBanner from '@/components/public/HeroBanner';
+import GalleryImage from '@/components/public/GalleryImage';
+import ManufacturerHighlights from '@/components/public/ManufacturerHighlights';
 import FeaturedProductsSection from '@/components/public/FeaturedProductsSection';
 import CustomizationWorkflowSection from '@/components/public/CustomizationWorkflowSection';
 import FacilitySection from '@/components/public/FacilitySection';
@@ -28,7 +31,7 @@ import {
 } from '@/lib/seo';
 import { localizedPath } from '@/lib/public-paths';
 import { rotateDaily } from '@/lib/daily-rotation';
-import { Users, Globe, FlaskConical, Factory } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 export const revalidate = 300; // ISR: rebuild at most every 5 minutes
 
@@ -88,6 +91,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   setRequestLocale(locale);
   const t = await getTranslations('home');
   const siteName = localizedSiteName(locale);
+  const homeCopy = pageCopy(locale, 'home');
+  const heading = homeCopy.h1 ?? homeCopy.title;
   const {
     bannerSlides,
     featuredProducts: featuredWithDetails,
@@ -102,13 +107,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // the day's seed picks which eight lead. Deterministic per calendar day, so
   // ISR regenerations and every locale agree on the same order.
   const featuredForToday = rotateDaily(featuredWithDetails);
-
-  const capabilities = [
-    { title: t('service1Title'), desc: t('service1Desc'), Icon: Users },
-    { title: t('service2Title'), desc: t('service2Desc'), Icon: Globe },
-    { title: t('service3Title'), desc: t('service3Desc'), Icon: FlaskConical },
-    { title: t('service4Title'), desc: t('service4Desc'), Icon: Factory },
-  ];
 
   // FAQs for JSON-LD: prefer DB content; fall back to the same list the
   // client component shows so structured data is always present.
@@ -173,10 +171,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       />
       <JsonLd id="ld-faq" data={faqJsonLd} />
 
-      {/* No H1 here: the homepage's H1 is the footer headline (Footer.tsx),
-          visible text rather than the old sr-only keyword heading. */}
-
-      {/* Hero Banner */}
       <HeroBanner
         slides={bannerSlides}
         fallbackTitle={t('heroTitle')}
@@ -185,57 +179,46 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         fallbackHref={localizedPath(locale, '/contact')}
       />
 
-      {/* On phones the featured products come first and the four capability
-          blocks follow as a compact two-by-two grid. CSS order only: the markup
-          keeps its order for crawlers and screen readers. From md up the order
-          is the original: capabilities, then products. */}
-      <div className="flex flex-col">
-      {/* Capabilities - compact four-column plinth seamed into the hero.
-          No negative margin: the banner artwork carries its own captions right
-          up to the bottom edge, so any overlap eats image content. */}
-      <section className="order-2 md:order-1 relative bg-cream border-b border-warm-border z-10 md:shadow-[0_-18px_48px_-40px_rgba(20,18,14,0.28)]">
-        <div className="container-wide pt-6 pb-10 md:pt-8 md:pb-12">
-          <div className="grid grid-cols-2 lg:grid-cols-4" data-reveal-stagger>
-            {capabilities.map((item, i) => {
-              const Icon = item.Icon;
-              return (
-                <div
-                  key={i}
-                  className={`group relative flex flex-col items-center text-center px-2 py-4 md:py-3 md:px-8 lg:px-10 ${
-                    i < capabilities.length - 1 ? 'md:border-e border-warm-border' : ''
-                  }`}
-                  data-reveal
-                >
-                  <div className="mb-3 md:mb-4">
-                    <Icon
-                      size={32}
-                      strokeWidth={1.5}
-                      className="text-bronze transition-transform duration-700 ease-out group-hover:-translate-y-0.5"
-                    />
-                  </div>
-                  <h3 className="font-display text-lg md:text-xl font-normal text-ink leading-tight mb-1.5 tracking-[-0.01em]">
-                    {item.title}
-                  </h3>
-                  <p className="text-[13px] md:text-[14px] font-body font-normal text-ink leading-[1.55] max-w-xs">
-                    {item.desc}
-                  </p>
-                </div>
-              );
-            })}
+      {/* Keep the heading in the initial HTML and clear of the artwork on every slide. */}
+      <div className="container-wide">
+        <div
+          className="home-intro relative grid items-start gap-5 pt-4 text-center md:gap-7 md:pt-6 lg:grid-cols-[1.7fr_1fr] lg:gap-12 lg:pb-10 lg:text-start xl:gap-14"
+          data-reveal="cascade"
+          data-reveal-repeat
+        >
+          <div className="min-w-0">
+            <h1 className="-mx-2 hyphens-none font-display text-balance text-[clamp(1.75rem,8vw,3.125rem)] font-medium leading-[1.06] tracking-[-0.025em] text-ink [overflow-wrap:anywhere] sm:mx-auto lg:mx-0 lg:text-[clamp(2.25rem,3.8vw,3.25rem)]">
+              {/* Keep the two product names intact on small screens. */}
+              {heading.split(/(Bathroom Mirror|Mirror Cabinet)/).map((part, i) =>
+                i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part
+              )}
+            </h1>
+            <p className="mx-auto mt-4 max-w-[62ch] text-pretty text-[15px] leading-[1.6] text-espresso-light md:text-[17px] lg:mx-0">
+              {t('manufacturerIntro')}
+            </p>
+            <Link
+              href={localizedPath(locale, '/about')}
+              className="home-factory-link group mt-4 inline-flex min-h-11 items-center gap-3 text-[15px] font-medium text-ink focus-visible:outline-offset-4 md:mt-5"
+            >
+              {facilityPhoto[0]?.imageUrl && (
+                <span className="factory-window relative h-10 w-[76px] shrink-0 overflow-hidden rounded-full bg-sand">
+                  <GalleryImage path={facilityPhoto[0].imageUrl} alt="" fill sizes="76px" className="object-cover" />
+                </span>
+              )}
+              <span className="factory-label relative py-1">{t('factoryButton')}</span>
+              <ArrowRight aria-hidden size={18} strokeWidth={1.5} className="text-bronze rtl:rotate-180 motion-safe:transition-transform motion-safe:ltr:group-hover:translate-x-1 motion-safe:rtl:group-hover:-translate-x-1" />
+            </Link>
           </div>
+          <ManufacturerHighlights />
         </div>
-      </section>
+      </div>
 
-      {/* Featured Products */}
-      <div className="order-1 md:order-2">
-        <FeaturedProductsSection
-          products={featuredForToday}
-          categories={categoryOptions}
-          locale={locale}
-          maxVisible={8}
-        />
-      </div>
-      </div>
+      <FeaturedProductsSection
+        products={featuredForToday}
+        categories={categoryOptions}
+        locale={locale}
+        maxVisible={8}
+      />
 
       {/* Customization Workflow - OEM/ODM process */}
       <CustomizationWorkflowSection locale={locale} />

@@ -152,7 +152,7 @@ const COPY: Record<Locale, RoutedCopy> = {
       title: 'CE/UL Certified LED & Bathroom Mirror Factory | Chengtai Mirror',
       description:
         'Chengtai Mirror — specialized factory for premium LED bathroom mirrors, mirror cabinets & full-length mirrors. CE, UL & RoHS certified for global retail.',
-      h1: 'Leading global LED mirror manufacturer',
+      h1: 'Professional LED Bathroom Mirror & Mirror Cabinet Manufacturer',
     },
     products: {
       title: 'LED, Smart & Bathroom Mirror Catalog',
@@ -185,7 +185,7 @@ const COPY: Record<Locale, RoutedCopy> = {
       title: 'Fábrica de Espejos LED y de Baño Certificada CE/UL | Chengtai Mirror',
       description:
         'Chengtai Mirror — fábrica especializada en espejos LED de baño, armarios con espejo y espejos de cuerpo entero. Certificados CE, UL y RoHS para la distribución global.',
-      h1: 'Fabricante líder mundial de espejos LED',
+      h1: 'Fabricante profesional de espejos LED de baño y armarios con espejo',
     },
     products: {
       title: 'Catálogo de Espejos LED, Smart y Baño',
@@ -213,7 +213,7 @@ const COPY: Record<Locale, RoutedCopy> = {
       title: 'Fábrica de Espelhos LED e de Banheiro Certificada CE/UL | Chengtai Mirror',
       description:
         'Chengtai Mirror — fábrica especializada em espelhos LED de banheiro, espelheiras e espelhos de corpo inteiro. Certificados CE, UL e RoHS para o varejo global.',
-      h1: 'Fabricante líder mundial de espelhos LED',
+      h1: 'Fabricante especializado em espelhos LED e armários com espelho para banheiro',
     },
     products: {
       title: 'Catálogo de Espelhos LED, Smart e de Banho',
@@ -241,7 +241,7 @@ const COPY: Record<Locale, RoutedCopy> = {
       title: 'Usine de Miroirs LED et de Salle de Bain Certifiée CE/UL | Chengtai Mirror',
       description:
         'Chengtai Mirror — usine spécialisée en miroirs LED de salle de bain, armoires de toilette et miroirs sur pied. Certifiés CE, UL et RoHS pour la distribution mondiale.',
-      h1: 'Fabricant leader mondial de miroirs LED',
+      h1: 'Fabricant spécialisé en miroirs LED de salle de bains et armoires de toilette',
     },
     products: {
       title: 'Catalogue de Miroirs LED, Intelligents et de Salle de Bain',
@@ -269,7 +269,7 @@ const COPY: Record<Locale, RoutedCopy> = {
       title: 'Fabbrica di Specchi LED e da Bagno Certificata CE/UL | Chengtai Mirror',
       description:
         'Chengtai Mirror — fabbrica specializzata in specchi LED da bagno, specchi contenitore e specchi a figura intera. Certificati CE, UL e RoHS per la distribuzione globale.',
-      h1: 'Produttore leader mondiale di specchi LED',
+      h1: 'Produttore specializzato in specchi LED e specchi contenitore per il bagno',
     },
     products: {
       title: 'Catalogo Specchi LED, Smart e da Bagno',
@@ -297,7 +297,7 @@ const COPY: Record<Locale, RoutedCopy> = {
       title: 'CE/UL-zertifizierte LED- & Badspiegel-Fabrik | Chengtai Mirror',
       description:
         'Chengtai Mirror — spezialisierte Fabrik für hochwertige LED-Badspiegel, Spiegelschränke und Ganzkörperspiegel. CE-, UL- und RoHS-zertifiziert für den weltweiten Handel.',
-      h1: 'Weltweit führender LED-Spiegel-Hersteller',
+      h1: 'Fachhersteller für LED-Badspiegel und Spiegelschränke',
     },
     products: {
       title: 'LED-, Smart- & Badspiegel Katalog',
@@ -325,7 +325,7 @@ const COPY: Record<Locale, RoutedCopy> = {
       title: 'מפעל מראות LED ואמבטיה בתקן CE/UL | מראות Chengtai',
       description:
         'מראות Chengtai — מפעל המתמחה במראות LED לאמבטיה, ארונות מראה ומראות גוף מלא. בעל תקני CE, UL ו-RoHS לקמעונאות עולמית.',
-      h1: 'יצרנית מראות LED מובילה בעולם',
+      h1: 'יצרנית מקצועית של מראות LED וארונות מראה לחדרי אמבטיה',
     },
     products: {
       title: 'קטלוג מראות LED, חכמות ולאמבטיה',
